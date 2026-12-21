@@ -328,13 +328,31 @@ function practiceBotVotes(g,rng){
   rng=rng||Math.random;
   const alive=g.players.filter(p=>p.alive);
   const known=new Set(g.investigations.filter(i=>i.isMafia).map(i=>i.name));
+  const user=alive.find(p=>p.isMe);
+  const userVote=g.dayVotes['me']?alive.find(p=>p.id===g.dayVotes['me']):null;
+  // 마피아 봇들은 같은 대상을 지목해 표를 모아요 (사용자가 마피아면 사용자의 선택을 따라요)
+  const mafiaBots=alive.filter(p=>!p.isMe&&p.role==='mafia');
+  let mafiaPick=null;
+  if(mafiaBots.length){
+    if(user&&user.role==='mafia'&&userVote&&userVote.role!=='mafia') mafiaPick=userVote;
+    else{
+      const pool=alive.filter(p=>p.role!=='mafia');
+      if(pool.length) mafiaPick=pool[Math.floor(rng()*pool.length)];
+    }
+  }
   alive.filter(p=>!p.isMe).forEach(b=>{
     if(g.dayVotes[b.id]) return;
     const cands=alive.filter(p=>p.id!==b.id);
     if(!cands.length) return;
     let choice=null;
-    if(b.role==='police'){ const m=cands.find(p=>known.has(p.name)); if(m) choice=m; }
-    if(!choice&&b.role==='mafia'){ const non=cands.filter(p=>p.role!=='mafia'); if(non.length) choice=non[Math.floor(rng()*non.length)]; }
+    if(b.role==='mafia'){
+      if(mafiaPick&&mafiaPick.id!==b.id) choice=mafiaPick;
+    }else{
+      if(b.role==='police'){ const m=cands.find(p=>known.has(p.name)); if(m) choice=m; }
+      if(!choice&&known.size){ const m=cands.find(p=>known.has(p.name)); if(m&&rng()<0.85) choice=m; }
+      // 시민·의사 봇은 사용자가 지목한 사람에게 어느 정도 표를 모아요
+      if(!choice&&userVote&&userVote.alive&&userVote.id!==b.id&&userVote.role!=='mafia'&&rng()<0.55) choice=userVote;
+    }
     if(!choice) choice=cands[Math.floor(rng()*cands.length)];
     if(choice) g.dayVotes[b.id]=choice.id;
   });
@@ -416,6 +434,7 @@ let draftRoles={citizen:3,mafia:1,police:1,doctor:1}, roleDraftChanged=false;
 let pendingInv=null;
 let invHistory=[];
 let prevSnapshot=null;
+let stickyNotice=null;
 let practice=null;
 let qrFor='';
 let toastTimer=null, errTimer=null;
@@ -514,7 +533,7 @@ async function enter(action){
   const errEl=$('err'); if(errEl) errEl.textContent='';
   try{
     const v=await api(action,null,name);
-    view=v; mode='online'; practice=null; prevSnapshot=null; pendingInv=null;
+    view=v; mode='online'; practice=null; prevSnapshot=null; pendingInv=null; stickyNotice=null;
     invHistory=loadInv();
     localStorage.setItem(storageKey(),token);
     localStorage.setItem('mafia-name',name);
@@ -673,7 +692,7 @@ function startPracticeFromEntry(){
   localStorage.setItem('mafia-name',raw);
   practice=makePracticeGame(n,raw,Math.random);
   mode='practice'; room=null; token=null; view=practiceViewOf(practice);
-  invHistory=[]; pendingInv=null; prevSnapshot=null;
+  invHistory=[]; pendingInv=null; prevSnapshot=null; stickyNotice=null;
   $('entry').classList.add('hidden'); $('game').classList.remove('hidden');
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   render();
@@ -683,12 +702,12 @@ function restartPractice(){
   const user=practice.players.find(p=>p.isMe);
   practice=makePracticeGame(practice.n,user?user.name:'나',Math.random);
   mode='practice'; view=practiceViewOf(practice);
-  invHistory=[]; pendingInv=null; prevSnapshot=null;
+  invHistory=[]; pendingInv=null; prevSnapshot=null; stickyNotice=null;
   render();
 }
 function exitPractice(){
   mode='online'; practice=null; view=null; token=null; room=null;
-  invHistory=[]; pendingInv=null; prevSnapshot=null;
+  invHistory=[]; pendingInv=null; prevSnapshot=null; stickyNotice=null;
   stopTimer();
   $('game').classList.add('hidden'); $('entry').classList.remove('hidden');
   $('joinFields').classList.add('hidden'); $('roomCode').value='';
@@ -885,7 +904,14 @@ function renderActions(v){
 function render(){
   if(!view) return;
   const v=view, phase=v.phase;
-  const fallback=mode==='online'?fallbackEliminationNotice(v):'';
+  let fallback=mode==='online'?fallbackEliminationNotice(v):'';
+  if(fallback){
+    stickyNotice={phase:v.phase,round:v.round,lastEvent:String(v.lastEvent||''),text:fallback};
+  }else if(stickyNotice&&stickyNotice.phase===v.phase&&stickyNotice.round===v.round&&stickyNotice.lastEvent===String(v.lastEvent||'')){
+    fallback=stickyNotice.text;
+  }else if(mode==='online'){
+    stickyNotice=null;
+  }
   $('scorePromo').classList.toggle('hidden',phase==='night'||phase==='day');
   const titles={lobby:'참가자를 기다리는 중',night:v.round+'번째 밤',day:v.round+'번째 낮',finished:'게임 종료'};
   $('heading').textContent=titles[phase]||'마피아';
