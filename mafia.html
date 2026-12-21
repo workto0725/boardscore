@@ -340,6 +340,13 @@ function practiceBotVotes(g,rng){
       if(pool.length) mafiaPick=pool[Math.floor(rng()*pool.length)];
     }
   }
+  // 비마피아 봇들이 모을 "오늘의 유력 용의자" (사용자가 시민·경찰·의사면 사용자의 지목을 따라요)
+  let crowdTarget=null;
+  if(user&&user.role!=='mafia'&&userVote&&userVote.alive&&userVote.role!=='mafia') crowdTarget=userVote;
+  else{
+    const pool=alive.filter(p=>p.role!=='mafia'&&!p.isMe);
+    if(pool.length) crowdTarget=pool[Math.floor(rng()*pool.length)];
+  }
   alive.filter(p=>!p.isMe).forEach(b=>{
     if(g.dayVotes[b.id]) return;
     const cands=alive.filter(p=>p.id!==b.id);
@@ -350,8 +357,7 @@ function practiceBotVotes(g,rng){
     }else{
       if(b.role==='police'){ const m=cands.find(p=>known.has(p.name)); if(m) choice=m; }
       if(!choice&&known.size){ const m=cands.find(p=>known.has(p.name)); if(m&&rng()<0.85) choice=m; }
-      // 시민·의사 봇은 사용자가 지목한 사람에게 어느 정도 표를 모아요
-      if(!choice&&userVote&&userVote.alive&&userVote.id!==b.id&&userVote.role!=='mafia'&&rng()<0.55) choice=userVote;
+      if(!choice&&crowdTarget&&crowdTarget.id!==b.id&&rng()<0.72) choice=crowdTarget;
     }
     if(!choice) choice=cands[Math.floor(rng()*cands.length)];
     if(choice) g.dayVotes[b.id]=choice.id;
