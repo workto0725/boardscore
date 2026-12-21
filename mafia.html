@@ -71,6 +71,13 @@ label{display:block}
 details.inv-history{margin-top:6px;font-size:13px;color:#cfe5f8}
 details.inv-history summary{cursor:pointer;font-weight:700}
 details.inv-history ul{margin:6px 0 0;padding-left:18px;line-height:1.7}
+.cover{text-align:center;padding:22px 6px}
+.cover-icon{font-size:46px;line-height:1.2}
+.cover h2{margin:12px 0 6px}
+.cover .btn{min-width:220px;margin-top:12px}
+.cover .actions .btn{min-width:0;margin-top:0}
+.off-row input{margin:0;flex:1;min-width:0;width:auto;padding:10px 12px;font-size:15px}
+.off-row{margin:6px 0}
 </style>
 </head>
 <body>
@@ -104,6 +111,12 @@ details.inv-history ul{margin:6px 0 0;padding-left:18px;line-height:1.7}
       <option value="10">10명</option>
     </select>
     <button class="btn" id="practiceBtn" onclick="startPracticeFromEntry()">🤖 가상 인원으로 연습 시작</button>
+  </div>
+  <hr class="sep">
+  <h2>📱 한 폰으로 다 같이 (오프라인)</h2>
+  <p class="muted">서버나 인터넷 방 없이 휴대폰 1대만으로 다 같이 플레이해요. 한 사람씩 폰을 돌려 가며 자기 역할만 몰래 확인하고, 밤 행동과 투표도 차례대로 진행해요. 최소 4명, 최대 16명.</p>
+  <div class="actions">
+    <button class="btn primary" id="offlineEntryBtn" onclick="openOfflineSetup()">📱 한 폰으로 다 같이 (오프라인)</button>
   </div>
 </section>
 
@@ -161,6 +174,15 @@ details.inv-history ul{margin:6px 0 0;padding-left:18px;line-height:1.7}
       <li><strong>방장 도구</strong>(업데이트된 서버): 강제 진행, 참가자 추방, 게임 종료 후 같은 방에서 '한 판 더'를 할 수 있어요.</li>
     </ul>
   </details>
+</section>
+
+<section class="panel hidden" id="offlinePanel">
+  <div class="badge"><span>📱 한 폰 오프라인 모드 · 이 기기에서만 진행돼요</span><button class="btn small" onclick="exitOffline()">오프라인 종료</button></div>
+  <div id="offSetup"></div>
+  <div id="offReveal" class="hidden"></div>
+  <div id="offNight" class="hidden"></div>
+  <div id="offDay" class="hidden"></div>
+  <div id="offFinished" class="hidden"></div>
 </section>
 
 <section class="panel" id="scorePromo" style="border-color:#69b899;background:linear-gradient(135deg,#1e483c,#18362f)">
@@ -430,6 +452,231 @@ function practiceViewOf(g){
     mafiaNote:user.role==='mafia'?g.mafiaNote:null,
     eliminated:g.eliminated, features:['practice'], version:2
   };
+}
+
+/* ===================== 한 폰(오프라인) 패스 앤 플레이 순수 로직 ===================== */
+const OFFLINE_MIN=4, OFFLINE_MAX=16;
+function offlineClampCount(n){ return Math.max(OFFLINE_MIN,Math.min(OFFLINE_MAX,Math.round(Number(n)||8))); }
+function offlineDefaultPlayers(n){
+  n=offlineClampCount(n);
+  const out=[];
+  for(let i=0;i<n;i++) out.push({id:'p'+i,name:'플레이어 '+(i+1)});
+  return out;
+}
+function offlineAddPlayer(list){
+  if(!Array.isArray(list)||list.length>=OFFLINE_MAX) return list;
+  const used=new Set(list.map(p=>p.id));
+  let i=list.length;
+  while(used.has('p'+i)) i++;
+  return list.concat([{id:'p'+i,name:'플레이어 '+(list.length+1)}]);
+}
+function offlineRemovePlayer(list,id){
+  if(!Array.isArray(list)||list.length<=OFFLINE_MIN) return list;
+  return list.filter(p=>p.id!==id);
+}
+function offlineRenamePlayer(list,id,name){
+  return list.map(p=>p.id===id?{id:p.id,name:String(name??'').slice(0,24)}:p);
+}
+function offlineNormalizeNames(list){
+  return list.map((p,i)=>{
+    const name=String((p&&p.name)||'').trim().slice(0,24)||('플레이어 '+(i+1));
+    return {id:p.id,name};
+  });
+}
+function offlineNameError(list){
+  const seen=new Set();
+  for(const p of list){
+    const n=String((p&&p.name)||'').trim();
+    if(!n) continue;
+    if(seen.has(n)) return '이름 "'+n+'"이(가) 겹쳐요. 참가자 이름을 다르게 정해 주세요.';
+    seen.add(n);
+  }
+  return '';
+}
+function offlineRolePool(counts){
+  const pool=[];
+  ROLE_KEYS.forEach(k=>{ for(let i=0;i<(Number(counts&&counts[k])||0);i++) pool.push(k); });
+  return pool;
+}
+function offlineStartGame(players,counts,rng){
+  rng=rng||Math.random;
+  const list=offlineNormalizeNames(players||[]);
+  const n=list.length;
+  if(n<OFFLINE_MIN||n>OFFLINE_MAX) throw Error('참가자는 4~16명이어야 해요.');
+  const rule=roleRuleError(counts);
+  if(rule) throw Error(rule);
+  if(roleTotal(counts)!==n) throw Error('역할 합계가 참가자 수와 달라요.');
+  const pool=offlineRolePool(counts);
+  shuffleWith(pool,rng);
+  const ps=list.map((p,i)=>({id:p.id,name:p.name,role:pool[i],alive:true}));
+  return {
+    offline:true, players:ps,
+    counts:{mafia:Number(counts.mafia)||0,police:Number(counts.police)||0,doctor:Number(counts.doctor)||0,citizen:Number(counts.citizen)||0},
+    phase:'reveal', round:1, revealIndex:0, revealOpen:false,
+    nightIndex:0, nightOpen:false, nightActions:{}, nightFeedback:null,
+    dayScreen:'', dayVotes:{}, secretIndex:0, secretOpen:false, secretFeedback:null,
+    lastEvent:'', winner:null, eliminated:null, investigations:[], mafiaNote:null
+  };
+}
+function offlineAlive(g){ return g.players.filter(p=>p.alive); }
+function offlineWinner(g){
+  const alive=offlineAlive(g);
+  const m=alive.filter(p=>p.role==='mafia').length;
+  if(m===0) return 'citizen';
+  if(m>=alive.length-m) return 'mafia';
+  return null;
+}
+function offlineMafiaTeammates(g,playerId){
+  return g.players.filter(p=>p.role==='mafia'&&p.id!==playerId).map(p=>p.name);
+}
+function offlineRevealOpen(g){ g.revealOpen=true; return g; }
+function offlineRevealNext(g){
+  g.revealOpen=false;
+  if(g.revealIndex+1<g.players.length){ g.revealIndex++; return g; }
+  g.phase='night'; g.nightIndex=0; g.nightOpen=false; g.nightFeedback=null; g.nightActions={};
+  return g;
+}
+function offlineNightActor(g){ return offlineAlive(g)[g.nightIndex]||null; }
+function offlineNightOpen(g){ g.nightOpen=true; g.nightFeedback=null; return g; }
+function offlineNightNext(g){
+  g.nightOpen=false; g.nightFeedback=null; g.nightIndex++;
+  if(g.nightIndex>=offlineAlive(g).length) offlineResolveNight(g);
+  return g;
+}
+function offlineNightAction(g,targetId){
+  const actor=offlineNightActor(g);
+  if(!actor||!g.nightOpen||g.nightFeedback||g.phase!=='night') return g;
+  const t=g.players.find(p=>p.id===targetId&&p.alive);
+  if(actor.role==='citizen'){
+    // 시민: 겉보기에는 다른 역할과 같은 선택 화면이지만 실제로는 아무 일도 일어나지 않아요.
+    if(t&&t.id!==actor.id) g.nightFeedback='확인 완료';
+    return g;
+  }
+  if(!t) return g;
+  if(actor.role==='doctor'){
+    g.nightActions[actor.id]=t.id;
+    g.nightFeedback='🩺 '+t.name+' 님을 보호합니다.';
+    return g;
+  }
+  if(t.id===actor.id) return g; // 마피아·경찰은 자기 자신을 대상으로 고를 수 없어요
+  g.nightActions[actor.id]=t.id;
+  if(actor.role==='police'){
+    const isMafia=t.role==='mafia';
+    const text=t.name+' → '+(isMafia?'마피아입니다':'마피아가 아닙니다');
+    if(!g.investigations.some(h=>h.round===g.round&&h.name===t.name)){
+      g.investigations.push({round:g.round,name:t.name,text,short:t.name+': '+(isMafia?'마피아':'마피아 아님'),isMafia});
+    }
+    g.nightFeedback='🔎 '+text;
+  }else{
+    g.nightFeedback='🔪 '+t.name+' 님을 지목했습니다.';
+  }
+  return g;
+}
+function offlineResolveNight(g){
+  const alive=offlineAlive(g);
+  const mafias=alive.filter(p=>p.role==='mafia');
+  const picks={};
+  mafias.forEach(m=>{ const t=g.nightActions[m.id]; if(t) picks[t]=(picks[t]||0)+1; });
+  const mafiaCount=mafias.length;
+  let killId=null;
+  Object.keys(picks).forEach(tid=>{ if(picks[tid]*2>mafiaCount) killId=tid; });
+  g.mafiaNote=null;
+  if(mafiaCount>0){
+    const summary=Object.keys(picks).map(tid=>{ const p=g.players.find(x=>x.id===tid); return (p?p.name:'?')+' '+picks[tid]+'표'; }).join(' · ');
+    if(!killId) g.mafiaNote='마피아 지목이 모이지 않았어요 ('+(summary||'지목 없음')+'). 과반('+(Math.floor(mafiaCount/2)+1)+'명)이 같은 대상을 지목해야 제거돼요.';
+    else { const k=g.players.find(x=>x.id===killId); g.mafiaNote='제거 대상: '+(k?k.name:'?')+' ('+summary+')'; }
+  }
+  const doctor=alive.find(p=>p.role==='doctor');
+  const savedId=doctor?g.nightActions[doctor.id]:null;
+  g.eliminated=null;
+  if(killId&&savedId===killId){
+    g.lastEvent='밤사이 아무도 탈락하지 않았습니다.';
+  }else if(killId){
+    const t=g.players.find(p=>p.id===killId);
+    if(t){ t.alive=false; g.lastEvent='밤사이 '+t.name+' 님이 탈락했습니다.'; g.eliminated={id:t.id,name:t.name,reason:'night'}; }
+    else g.lastEvent='밤사이 아무도 탈락하지 않았습니다.';
+  }else{
+    g.lastEvent='밤사이 아무도 탈락하지 않았습니다.';
+  }
+  g.nightActions={}; g.nightOpen=false; g.nightFeedback=null; g.nightIndex=0;
+  g.dayVotes={}; g.secretIndex=0; g.secretOpen=false; g.secretFeedback=null;
+  const w=offlineWinner(g);
+  if(w){ g.winner=w; g.phase='finished'; g.dayScreen=''; }
+  else { g.phase='day'; g.dayScreen='announce'; }
+  return g;
+}
+function offlineBeginDiscuss(g){ if(g.phase==='day'&&g.dayScreen==='announce') g.dayScreen='discuss'; return g; }
+function offlineChooseOpenVote(g){ if(g.phase==='day'&&g.dayScreen==='discuss') g.dayScreen='open'; return g; }
+function offlineFinishDay(g,outId,noOneText){
+  g.eliminated=null;
+  if(outId){
+    const t=g.players.find(p=>p.id===outId);
+    if(t){ t.alive=false; g.lastEvent='투표로 '+t.name+' 님이 탈락했습니다.'; g.eliminated={id:t.id,name:t.name,reason:'vote'}; }
+  }else{
+    g.lastEvent=noOneText||'아무도 처형하지 않았습니다.';
+  }
+  g.dayVotes={}; g.nightActions={}; g.mafiaNote=null; g.secretIndex=0; g.secretOpen=false; g.secretFeedback=null;
+  g.nightIndex=0; g.nightOpen=false; g.nightFeedback=null;
+  const w=offlineWinner(g);
+  if(w){ g.winner=w; g.phase='finished'; g.dayScreen=''; }
+  else { g.phase='day'; g.dayScreen='result'; }
+  return g;
+}
+function offlineOpenVote(g,targetId){
+  if(g.phase!=='day'||g.dayScreen!=='open') return g;
+  let outId=null;
+  if(targetId){
+    const t=g.players.find(p=>p.id===targetId&&p.alive);
+    if(!t) return g;
+    outId=t.id;
+  }
+  return offlineFinishDay(g,outId,'아무도 처형하지 않았습니다.');
+}
+function offlineStartSecretVote(g){
+  if(g.phase!=='day'||(g.dayScreen!=='discuss'&&g.dayScreen!=='open')) return g;
+  g.dayScreen='secret'; g.secretIndex=0; g.secretOpen=false; g.secretFeedback=null; g.dayVotes={};
+  return g;
+}
+function offlineSecretActor(g){ return offlineAlive(g)[g.secretIndex]||null; }
+function offlineSecretOpen(g){ g.secretOpen=true; g.secretFeedback=null; return g; }
+function offlineSecretVote(g,targetId){
+  const actor=offlineSecretActor(g);
+  if(!actor||!g.secretOpen||g.secretFeedback||g.dayScreen!=='secret') return g;
+  const t=g.players.find(p=>p.id===targetId&&p.alive);
+  if(!t||t.id===actor.id) return g;
+  g.dayVotes[actor.id]=t.id;
+  g.secretFeedback='🗳 '+t.name+' 님에게 투표했습니다.';
+  return g;
+}
+function offlineSecretReset(g){
+  const actor=offlineSecretActor(g);
+  if(actor&&g.dayVotes[actor.id]){ delete g.dayVotes[actor.id]; g.secretFeedback=null; }
+  return g;
+}
+function offlineSecretNext(g){
+  g.secretOpen=false; g.secretFeedback=null; g.secretIndex++;
+  if(g.secretIndex>=offlineAlive(g).length) offlineResolveSecretVote(g);
+  return g;
+}
+function offlineResolveSecretVote(g){
+  const alive=offlineAlive(g);
+  const counts={};
+  alive.forEach(p=>{ const t=g.dayVotes[p.id]; if(t) counts[t]=(counts[t]||0)+1; });
+  const entries=Object.keys(counts).map(k=>[k,counts[k]]).sort((a,b)=>b[1]-a[1]);
+  let outId=null;
+  if(entries.length&&(entries.length===1||entries[0][1]>entries[1][1])) outId=entries[0][0];
+  return offlineFinishDay(g,outId,'동점으로 아무도 탈락하지 않았습니다.');
+}
+function offlineGoNextNight(g){
+  if(g.phase!=='day'||g.dayScreen!=='result') return g;
+  g.round++; g.phase='night'; g.dayScreen='';
+  g.nightIndex=0; g.nightOpen=false; g.nightFeedback=null; g.nightActions={};
+  g.dayVotes={}; g.secretIndex=0; g.secretOpen=false; g.secretFeedback=null;
+  return g;
+}
+function offlineRematch(g,rng){
+  const players=g.players.map(p=>({id:p.id,name:p.name}));
+  return offlineStartGame(players,g.counts,rng);
 }
 
 /* ===================== 앱 상태 ===================== */
@@ -735,6 +982,391 @@ function practiceAdvance(){
   practiceAutoAdvance(g,Math.random);
   view=practiceViewOf(g);
   render();
+}
+
+/* ===================== 한 폰(오프라인) 모드 UI ===================== */
+let offline=null;
+let offDraftPlayers=[];
+let offDraftRoles={mafia:1,police:1,doctor:1,citizen:5};
+let offPendingKill=null;
+const offTimer={iv:null,endAt:0,left:0,total:0};
+
+function openOfflineSetup(){
+  if(busy) return;
+  mode='offline'; room=null; token=null; view=null; practice=null; pendingInv=null; stickyNotice=null; invHistory=[];
+  stopTimer();
+  offDraftPlayers=offlineDefaultPlayers(8);
+  offDraftRoles=autoRoleCounts(8);
+  offPendingKill=null; offline=null;
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  $('entry').classList.add('hidden'); $('game').classList.add('hidden');
+  $('offlinePanel').classList.remove('hidden');
+  $('scorePromo').classList.add('hidden');
+  const errEl=$('err'); if(errEl) errEl.textContent='';
+  renderOffline();
+}
+function exitOffline(){
+  if(offline&&offline.phase!=='finished'){
+    if(!confirm('진행 중인 게임을 그만하고 나갈까요?')) return;
+  }
+  stopOffTimer();
+  offline=null; offPendingKill=null; mode='online';
+  $('offlinePanel').classList.add('hidden'); $('game').classList.add('hidden'); $('entry').classList.remove('hidden');
+  $('scorePromo').classList.remove('hidden');
+  const errEl=$('err'); if(errEl) errEl.textContent='';
+}
+function showOfflineScreen(id){
+  ['offSetup','offReveal','offNight','offDay','offFinished'].forEach(k=>{
+    const el=$(k); if(el) el.classList.toggle('hidden',k!==id);
+  });
+}
+function renderOffline(){
+  if(mode!=='offline') return;
+  if(!offline){ showOfflineScreen('offSetup'); renderOffSetup(); return; }
+  if(offline.phase==='reveal'){ showOfflineScreen('offReveal'); renderOffReveal(); }
+  else if(offline.phase==='night'){ showOfflineScreen('offNight'); renderOffNight(); }
+  else if(offline.phase==='day'){ showOfflineScreen('offDay'); renderOffDay(); }
+  else { stopOffTimer(); showOfflineScreen('offFinished'); renderOffFinished(); }
+}
+
+/* ---------- 설정 화면 ---------- */
+function renderOffSetup(){
+  const n=offDraftPlayers.length;
+  $('offSetup').innerHTML=
+    '<h2>📱 한 폰으로 다 같이 (오프라인)</h2>'+
+    '<p class="muted">한 사람씩 폰을 돌려 가며 자기 역할만 몰래 확인하고, 밤 행동과 투표도 차례대로 진행해요. 이름은 자유롭게 바꿀 수 있어요. (4~16명)</p>'+
+    '<h2 style="margin-top:16px">👥 참가자 '+n+'명</h2>'+
+    '<div id="offPlayerList">'+offDraftPlayers.map((p,i)=>'<div class="person off-row"><input class="off-name" aria-label="참가자 '+(i+1)+' 이름" maxlength="24" value="'+esc(p.name)+'" oninput="offRename(\''+p.id+'\',this.value)"><button class="btn small danger" aria-label="'+(i+1)+'번째 참가자 삭제" onclick="offRemovePlayer(\''+p.id+'\')"'+(n<=OFFLINE_MIN?' disabled':'')+'>✕</button></div>').join('')+'</div>'+
+    '<div class="actions" style="margin-top:8px"><button class="btn" id="offAddBtn" onclick="offAddPlayer()"'+(n>=OFFLINE_MAX?' disabled':'')+'>＋ 참가자 추가'+(n>=OFFLINE_MAX?' (최대 16명)':'')+'</button></div>'+
+    '<hr class="sep">'+
+    '<h2>🎭 역할 인원 설정</h2>'+
+    '<p class="muted">참가자 수와 총 역할 수가 같아야 시작할 수 있어요. [✨ 역할 자동 배분]을 누르면 한 번에 맞춰요.</p>'+
+    '<div id="offRoleCounter"></div>'+
+    '<div class="actions" style="margin-top:10px"><button class="btn primary" id="offStartBtn" onclick="offlineStartUI()">🎭 역할 정하고 시작</button><button class="btn" id="offAutoBtn" onclick="offAutoAssign()">✨ 역할 자동 배분</button></div>'+
+    '<p id="offStartWarn" class="inline-warn hidden"></p>';
+  renderOffRoleCounter();
+}
+function renderOffRoleCounter(){
+  const n=offDraftPlayers.length;
+  const total=roleTotal(offDraftRoles), diff=total-n;
+  const el=$('offRoleCounter'); if(!el) return;
+  el.innerHTML=ROLE_KEYS.map(k=>'<div class="role-line"><strong>'+ROLE_LABELS[k]+'</strong><div class="role-controls"><button class="btn" aria-label="'+ROLE_LABELS[k]+' 줄이기" onclick="offEditRole(\''+k+'\',-1)">−</button><span class="role-count">'+(Number(offDraftRoles[k])||0)+'</span><button class="btn" aria-label="'+ROLE_LABELS[k]+' 늘리기" onclick="offEditRole(\''+k+'\',1)">＋</button></div></div>').join('')+
+    '<div class="role-total '+(diff===0?'ok':'warn')+'">총 '+total+'명 · 현재 참가 '+n+'명 '+(diff===0?'✓':'('+(diff>0?'+':'')+diff+'명)')+'</div>';
+  const autoBtn=$('offAutoBtn');
+  if(autoBtn){ autoBtn.textContent='✨ '+(n>=OFFLINE_MIN&&n<=OFFLINE_MAX?n+'명에 맞게 자동 배분':'역할 자동 배분'); autoBtn.disabled=n<OFFLINE_MIN||n>OFFLINE_MAX; }
+  updateOffStartState();
+}
+function updateOffStartState(){
+  const warn=$('offStartWarn'), btn=$('offStartBtn');
+  if(!warn||!btn) return;
+  const n=offDraftPlayers.length;
+  const reason=offlineNameError(offDraftPlayers)||startBlockReason(offDraftRoles,n);
+  btn.disabled=!!reason;
+  warn.textContent=reason?('⚠️ '+reason):'';
+  warn.classList.toggle('hidden',!reason);
+}
+function offRename(id,value){
+  offDraftPlayers=offlineRenamePlayer(offDraftPlayers,id,value);
+  updateOffStartState();
+}
+function offAddPlayer(){
+  if(offDraftPlayers.length>=OFFLINE_MAX) return;
+  offDraftPlayers=offlineAddPlayer(offDraftPlayers);
+  renderOffSetup();
+}
+function offRemovePlayer(id){
+  if(offDraftPlayers.length<=OFFLINE_MIN) return;
+  offDraftPlayers=offlineRemovePlayer(offDraftPlayers,id);
+  renderOffSetup();
+}
+function offEditRole(role,delta){
+  const min=(role==='mafia'||role==='citizen')?1:0;
+  offDraftRoles[role]=Math.max(min,Math.min(16,(Number(offDraftRoles[role])||0)+delta));
+  renderOffRoleCounter();
+}
+function offAutoAssign(){
+  const n=offDraftPlayers.length;
+  if(n<OFFLINE_MIN||n>OFFLINE_MAX) return;
+  offDraftRoles=autoRoleCounts(n);
+  renderOffRoleCounter();
+  toast('✨ '+n+'명에게 맞는 역할을 자동 배분했어요.','ok');
+}
+function offlineStartUI(){
+  const n=offDraftPlayers.length;
+  if(n<OFFLINE_MIN||n>OFFLINE_MAX){ showError('참가자는 4~16명이어야 해요.'); return; }
+  const nameErr=offlineNameError(offDraftPlayers);
+  if(nameErr){ showError(nameErr); return; }
+  const reason=startBlockReason(offDraftRoles,n);
+  if(reason){ showError(reason); return; }
+  const prepared=offlineNormalizeNames(offDraftPlayers);
+  if(new Set(prepared.map(p=>p.name)).size!==prepared.length){ showError('이름이 겹쳐요. 참가자 이름을 다르게 정해 주세요.'); return; }
+  try{ offline=offlineStartGame(prepared,offDraftRoles,Math.random); }
+  catch(e){ showError(friendlyError(e)); return; }
+  offDraftPlayers=prepared.map(p=>({id:p.id,name:p.name}));
+  offPendingKill=null;
+  renderOffline();
+}
+
+/* ---------- 비밀 역할 확인 ---------- */
+function renderOffReveal(){
+  const g=offline; const n=g.players.length; const cur=g.players[g.revealIndex];
+  const box=$('offReveal'); if(!cur||!box) return;
+  const step='<p class="muted" style="text-align:center;margin:0">🔐 비밀 역할 확인 · '+(g.revealIndex+1)+' / '+n+'</p>';
+  if(!g.revealOpen){
+    box.innerHTML=step+'<div class="cover"><div class="cover-icon">🔒</div><h2>'+esc(cur.name)+' 님에게 폰을 넘겨 주세요</h2>'+
+      '<p class="muted">다른 사람이 화면을 보지 않게 해 주세요.</p>'+
+      '<button class="btn primary" onclick="offlineRevealOpenUI()">👁 내 역할 보기</button></div>';
+    return;
+  }
+  let html=step+'<p class="muted" style="text-align:center;margin:8px 0 0"><strong>'+esc(cur.name)+'</strong> 님</p>'+
+    roleCard(cur.role)+'<p class="role-brief">'+(ROLE_BRIEFS[cur.role]||'')+'</p>';
+  if(cur.role==='mafia'){
+    const mates=offlineMafiaTeammates(g,cur.id);
+    html+='<p class="notice mafia-note">🔪 동료 마피아: '+(mates.length?esc(mates.join(', ')):'없음 (혼자 마피아예요)')+'</p>';
+  }
+  if(cur.role==='police'&&g.investigations.length){
+    html+='<p class="notice inv">🔎 조사 이력: '+esc(g.investigations.map(h=>h.short).join(' · '))+'</p>';
+  }
+  html+='<div class="actions"><button class="btn primary" onclick="offlineRevealNextUI()">✅ 확인 완료 · 다음 사람에게 넘기기</button></div>';
+  box.innerHTML=html;
+}
+function offlineRevealOpenUI(){ if(!offline||offline.phase!=='reveal') return; offlineRevealOpen(offline); renderOffReveal(); }
+function offlineRevealNextUI(){
+  if(!offline||offline.phase!=='reveal') return;
+  offlineRevealNext(offline);
+  renderOffline();
+  if(offline.phase==='night') toast('🌙 밤이 시작됩니다. 생존자 순서대로 폰을 넘겨 주세요.','info');
+}
+
+/* ---------- 밤 진행 ---------- */
+function renderOffNight(){
+  const g=offline; const alive=offlineAlive(g); const cur=alive[g.nightIndex]; const box=$('offNight');
+  if(!cur||!box) return;
+  const step='<p class="muted" style="text-align:center;margin:0">🌙 밤 행동 · '+(g.nightIndex+1)+' / '+alive.length+'</p>';
+  if(!g.nightOpen){
+    box.innerHTML=step+'<div class="cover"><div class="cover-icon">🌙</div><h2>'+esc(cur.name)+' 님, 밤 행동을 선택해 주세요</h2>'+
+      '<p class="muted">다른 사람이 화면을 보지 않게 해 주세요.</p>'+
+      '<button class="btn primary" onclick="offlineNightOpenUI()">👁 화면 열기</button></div>';
+    return;
+  }
+  const who='<p class="muted" style="text-align:center;margin:8px 0 0"><strong>'+esc(cur.name)+'</strong> 님</p>';
+  if(g.nightFeedback){
+    const cls=cur.role==='police'?'notice inv':'notice';
+    box.innerHTML=step+who+'<p class="'+cls+'">'+esc(g.nightFeedback)+'</p>'+
+      (cur.role==='police'&&g.investigations.length>1?'<p class="muted">조사 이력: '+esc(g.investigations.map(h=>h.short).join(' · '))+'</p>':'')+
+      '<div class="actions"><button class="btn primary" onclick="offlineNightNextUI()">✅ 확인 완료 · 다음 사람에게 넘기기</button></div>';
+    return;
+  }
+  const role=cur.role;
+  let html=step+who;
+  if(role==='citizen'){
+    // 시민: 옆에서 봐도 다른 역할과 구분되지 않게 같은 선택 화면을 보여 주고, 실제로는 아무 일도 일어나지 않아요.
+    html+='<h2>🌙 밤: 대상 선택</h2>';
+    html+=alive.filter(p=>p.id!==cur.id).map(p=>'<button class="btn vote" onclick="offlineNightActionUI(\''+p.id+'\')">'+esc(p.name)+' 선택</button>').join('');
+    html+='<div class="actions" style="margin-top:10px"><button class="btn" onclick="offlineNightNextUI()">🙈 아무 일 없이 넘어갑니다</button></div>';
+  }else if(role==='mafia'){
+    const mates=alive.filter(p=>p.role==='mafia'&&p.id!==cur.id);
+    const prev=mates.filter(m=>g.nightActions[m.id]).map(m=>{ const t=g.players.find(x=>x.id===g.nightActions[m.id]); return t?t.name:'?'; });
+    html+='<h2>🔪 밤: 제거할 사람</h2>';
+    if(mates.length) html+='<p class="muted" style="margin-top:-6px">동료 마피아가 여럿이면 과반이 같은 대상을 지목해야 제거돼요.</p>';
+    if(prev.length) html+='<p class="notice mafia-note">앞선 동료가 지목한 대상: '+esc(prev.join(', '))+'</p>';
+    html+=alive.filter(p=>p.id!==cur.id).map(p=>'<button class="btn vote" onclick="offlineNightActionUI(\''+p.id+'\')">'+esc(p.name)+' 선택</button>').join('');
+  }else if(role==='police'){
+    html+='<h2>🕵️ 밤: 조사할 사람</h2>';
+    if(g.investigations.length) html+='<p class="muted" style="margin-top:-6px">조사 이력: '+esc(g.investigations.map(h=>h.short).join(' · '))+'</p>';
+    html+=alive.filter(p=>p.id!==cur.id).map(p=>'<button class="btn vote" onclick="offlineNightActionUI(\''+p.id+'\')">'+esc(p.name)+' 조사</button>').join('');
+  }else if(role==='doctor'){
+    html+='<h2>🩺 밤: 보호할 사람</h2><p class="muted" style="margin-top:-6px">자기 자신도 보호할 수 있어요.</p>';
+    html+=alive.map(p=>'<button class="btn vote" onclick="offlineNightActionUI(\''+p.id+'\')">'+esc(p.name)+(p.id===cur.id?' (나)':'')+' 보호</button>').join('');
+  }
+  box.innerHTML=html;
+}
+function offlineNightOpenUI(){ if(!offline||offline.phase!=='night') return; offlineNightOpen(offline); renderOffline(); }
+function offlineNightActionUI(id){
+  if(!offline||offline.phase!=='night') return;
+  const before=offline.nightFeedback;
+  offlineNightAction(offline,id);
+  if(offline.nightFeedback!==before||offline.phase!=='night') renderOffline();
+}
+function offlineNightNextUI(){
+  if(!offline||offline.phase!=='night') return;
+  offlineNightNext(offline);
+  renderOffline();
+  if(offline.phase==='day') toast('🌅 밤이 끝났어요. 밤 결과를 확인하세요.','info');
+}
+
+/* ---------- 낮 토론 & 투표 ---------- */
+function renderOffDay(){
+  const g=offline; const alive=offlineAlive(g); const box=$('offDay');
+  if(!box) return;
+  if(g.dayScreen!=='discuss') stopOffTimer();
+  if(g.dayScreen==='announce'){
+    box.innerHTML='<p class="muted" style="text-align:center;margin:0">☀️ '+g.round+'번째 낮</p>'+
+      '<div class="cover"><div class="cover-icon">🌅</div><h2>밤이 끝났습니다</h2>'+
+      '<p class="notice">'+esc(g.lastEvent||'밤사이 아무도 탈락하지 않았습니다.')+'</p>'+
+      '<p class="muted">생존자 '+alive.length+'명: '+esc(alive.map(p=>p.name).join(', '))+'</p>'+
+      '<button class="btn primary" onclick="offlineBeginDiscussUI()">☀️ 낮 토론 시작</button></div>';
+    return;
+  }
+  if(g.dayScreen==='discuss'){
+    box.innerHTML='<h2>☀️ '+g.round+'번째 낮 · 토론</h2>'+
+      '<p class="muted">생존자 '+alive.length+'명: '+esc(alive.map(p=>p.name).join(', '))+'</p>'+
+      '<p class="muted">다 같이 이야기해 마피아를 찾아낸 뒤, 아래에서 투표 방식을 골라 주세요.</p>'+
+      '<div class="timer"><strong>⏱ 낮 토론 타이머</strong>'+
+        '<div class="timer-row"><span id="offTimerDisplay" class="timer-display">--:--</span>'+
+        '<button class="btn" onclick="startOffTimer(60)">60초</button><button class="btn" onclick="startOffTimer(90)">90초</button><button class="btn" onclick="startOffTimer(120)">120초</button>'+
+        '<button class="btn" onclick="stopOffTimer()">■ 중지</button></div>'+
+        '<p class="muted" id="offTimerStatus" style="margin:4px 0 0">시간이 끝나면 알려 드려요. 시간이 끝나도 자동으로 넘어가지는 않아요.</p></div>'+
+      '<div class="actions" style="margin-top:12px">'+
+        '<button class="btn primary" onclick="offlineChooseOpenVoteUI()">🗣 공개 지목으로 투표 (빠른 진행)</button>'+
+        '<button class="btn" onclick="offlineStartSecretVoteUI()">🗳 비밀 투표 (폰 돌리기)</button>'+
+      '</div>';
+    offTimerDisplay();
+    return;
+  }
+  if(g.dayScreen==='open'){
+    if(offPendingKill){
+      const t=g.players.find(p=>p.id===offPendingKill);
+      if(t&&t.alive){
+        box.innerHTML='<h2>🗣 공개 지목 투표</h2>'+
+          '<div class="cover"><div class="cover-icon">⚖️</div><h2>'+esc(t.name)+' 님을 처형할까요?</h2>'+
+          '<p class="muted">확정하면 바로 처형되고 결과가 발표돼요.</p>'+
+          '<div class="actions"><button class="btn danger" onclick="offlineOpenVoteUI(\''+t.id+'\')">⚖️ 처형 확정</button><button class="btn" onclick="offlineOpenPendingCancel()">← 취소</button></div></div>';
+        return;
+      }
+      offPendingKill=null;
+    }
+    box.innerHTML='<h2>🗣 공개 지목 투표</h2>'+
+      '<p class="muted">다 같이 이야기해서 정한 한 명을 선택하세요. 선택한 뒤 한 번 더 확인해요.</p>'+
+      alive.map(p=>'<button class="btn vote" onclick="offlineOpenPending(\''+p.id+'\')">'+esc(p.name)+' 처형</button>').join('')+
+      '<div class="actions" style="margin-top:10px">'+
+        '<button class="btn" onclick="offlineOpenVoteUI(null)">🙅 아무도 처형 안 함</button>'+
+        '<button class="btn" onclick="offlineBackToDiscuss()">← 토론으로 돌아가기</button>'+
+      '</div>';
+    return;
+  }
+  if(g.dayScreen==='secret'){
+    const cur=offlineSecretActor(g); if(!cur) return;
+    const step='<p class="muted" style="text-align:center;margin:0">🗳 비밀 투표 · '+(g.secretIndex+1)+' / '+alive.length+'</p>';
+    if(!g.secretOpen){
+      box.innerHTML=step+'<div class="cover"><div class="cover-icon">🗳</div><h2>'+esc(cur.name)+' 님, 투표해 주세요</h2>'+
+        '<p class="muted">다른 사람이 화면을 보지 않게 해 주세요.</p>'+
+        '<button class="btn primary" onclick="offlineSecretOpenUI()">👁 화면 열기</button></div>';
+      return;
+    }
+    const who='<p class="muted" style="text-align:center;margin:8px 0 0"><strong>'+esc(cur.name)+'</strong> 님</p>';
+    if(g.secretFeedback){
+      box.innerHTML=step+who+'<p class="notice">'+esc(g.secretFeedback)+'</p>'+
+        '<div class="actions"><button class="btn primary" onclick="offlineSecretNextUI()">✅ 확인 완료 · 다음 사람에게 넘기기</button><button class="btn" onclick="offlineSecretResetUI()">↩ 다시 선택</button></div>';
+      return;
+    }
+    box.innerHTML=step+who+'<h2>🗳 비밀 투표: 탈락시킬 사람</h2>'+
+      alive.filter(p=>p.id!==cur.id).map(p=>'<button class="btn vote" onclick="offlineSecretVoteUI(\''+p.id+'\')">'+esc(p.name)+' 에게 투표</button>').join('');
+    return;
+  }
+  if(g.dayScreen==='result'){
+    box.innerHTML='<p class="muted" style="text-align:center;margin:0">☀️ '+g.round+'번째 낮</p>'+
+      '<div class="cover"><div class="cover-icon">📢</div><h2>투표 결과</h2>'+
+      '<p class="notice">'+esc(g.lastEvent)+'</p>'+
+      '<p class="muted">생존자 '+alive.length+'명: '+esc(alive.map(p=>p.name).join(', '))+'</p>'+
+      '<button class="btn primary" onclick="offlineGoNextNightUI()">🌙 다음 밤으로</button></div>';
+    return;
+  }
+  box.innerHTML='';
+}
+function offlineBeginDiscussUI(){ if(!offline||offline.phase!=='day') return; offlineBeginDiscuss(offline); renderOffline(); }
+function offlineBackToDiscuss(){ if(!offline||offline.phase!=='day') return; offPendingKill=null; offline.dayScreen='discuss'; renderOffline(); }
+function offlineChooseOpenVoteUI(){ if(!offline||offline.phase!=='day') return; offPendingKill=null; offlineChooseOpenVote(offline); renderOffline(); }
+function offlineOpenPending(id){ offPendingKill=id; renderOffDay(); }
+function offlineOpenPendingCancel(){ offPendingKill=null; renderOffDay(); }
+function offlineOpenVoteUI(targetId){
+  if(!offline||offline.phase!=='day'||offline.dayScreen!=='open') return;
+  if(targetId===undefined) targetId=null;
+  offlineOpenVote(offline,targetId);
+  offPendingKill=null;
+  if(offline.phase==='finished'){ stopOffTimer(); renderOffline(); toast(offline.winner==='mafia'?'🔪 마피아 승리!':'🕊️ 시민 승리!','info'); }
+  else renderOffline();
+}
+function offlineStartSecretVoteUI(){
+  if(!offline||offline.phase!=='day') return;
+  offPendingKill=null; stopOffTimer();
+  offlineStartSecretVote(offline);
+  renderOffline();
+}
+function offlineSecretOpenUI(){ if(!offline||offline.phase!=='day') return; offlineSecretOpen(offline); renderOffDay(); }
+function offlineSecretVoteUI(id){ if(!offline||offline.phase!=='day') return; offlineSecretVote(offline,id); renderOffDay(); }
+function offlineSecretResetUI(){ if(!offline||offline.phase!=='day') return; offlineSecretReset(offline); renderOffDay(); }
+function offlineSecretNextUI(){
+  if(!offline||offline.phase!=='day') return;
+  offlineSecretNext(offline);
+  if(offline.phase==='finished'){ stopOffTimer(); renderOffline(); toast(offline.winner==='mafia'?'🔪 마피아 승리!':'🕊️ 시민 승리!','info'); }
+  else renderOffline();
+}
+function offlineGoNextNightUI(){
+  if(!offline||offline.phase!=='day'||offline.dayScreen!=='result') return;
+  offlineGoNextNight(offline);
+  renderOffline();
+  toast('🌙 '+offline.round+'번째 밤이 시작됩니다. 생존자 순서대로 폰을 넘겨 주세요.','info');
+}
+
+/* ---------- 종료 & 다시하기 ---------- */
+function renderOffFinished(){
+  const g=offline; const box=$('offFinished'); if(!box) return;
+  const winnerLine=g.winner==='mafia'?'🔪 마피아 승리!':'🕊️ 시민 승리!';
+  let html='<div class="cover" style="padding:8px 0 0"><div class="cover-icon">'+(g.winner==='mafia'?'🔪':'🕊️')+'</div><h2>'+winnerLine+'</h2>'+
+    '<p class="muted">'+esc(g.lastEvent||'')+'</p></div>'+
+    '<h2>🎭 전원 역할 공개</h2>'+
+    g.players.map(p=>'<div class="person"><span class="who"><span>'+esc(p.name)+'</span></span><span class="who"><span>'+roleLabel(p.role)+' · '+(p.alive?'생존':'탈락')+'</span></span></div>').join('');
+  html+='<div class="actions" style="margin-top:14px"><button class="btn primary" onclick="offlineRematchUI()">🔁 같은 인원으로 한 판 더</button><button class="btn" onclick="exitOffline()">🏠 처음으로</button></div>';
+  box.innerHTML=html;
+}
+function offlineRematchUI(){
+  if(!offline||offline.phase!=='finished') return;
+  try{ offline=offlineRematch(offline,Math.random); }
+  catch(e){ showError(friendlyError(e)); return; }
+  offPendingKill=null; stopOffTimer();
+  renderOffline();
+  toast('🔁 역할을 새로 섞었어요. 폰을 돌려 역할을 확인하세요.','info');
+}
+
+/* ---------- 오프라인 토론 타이머 ---------- */
+function offTimerDisplay(){
+  const el=$('offTimerDisplay'); if(!el) return;
+  if(offTimer.iv){
+    const s=Math.max(0,Math.ceil((offTimer.endAt-Date.now())/1000));
+    el.textContent=formatSec(s);
+    el.classList.toggle('over',s<=0);
+  }else if(offTimer.left>0){
+    el.textContent=formatSec(offTimer.left);
+  }else{
+    el.textContent='--:--';
+  }
+}
+function startOffTimer(sec){
+  if(offTimer.iv){ clearInterval(offTimer.iv); offTimer.iv=null; }
+  offTimer.total=sec; offTimer.left=sec; offTimer.endAt=Date.now()+sec*1000;
+  const st=$('offTimerStatus'); if(st) st.textContent='토론이 진행 중이에요. 시간이 끝나면 알려 드려요.';
+  const el=$('offTimerDisplay'); if(el) el.classList.remove('over');
+  offTimer.iv=setInterval(offTimerTick,250);
+  offTimerTick();
+}
+function offTimerTick(){
+  const s=Math.max(0,Math.ceil((offTimer.endAt-Date.now())/1000));
+  offTimer.left=s;
+  offTimerDisplay();
+  if(s<=0){
+    if(offTimer.iv){ clearInterval(offTimer.iv); offTimer.iv=null; }
+    const el=$('offTimerDisplay'); if(el){ el.textContent='00:00'; el.classList.add('over'); }
+    const st=$('offTimerStatus'); if(st) st.textContent='⏰ 시간 종료! 이제 투표해 주세요.';
+    toast('⏰ 토론 시간이 끝났어요! 투표해 주세요.','info');
+    try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
+  }
+}
+function stopOffTimer(){
+  if(offTimer.iv){ clearInterval(offTimer.iv); offTimer.iv=null; }
+  offTimer.left=0; offTimer.total=0;
+  const el=$('offTimerDisplay'); if(el){ el.classList.remove('over'); el.textContent='--:--'; }
+  const st=$('offTimerStatus'); if(st) st.textContent='시간이 끝나면 알려 드려요. 시간이 끝나도 자동으로 넘어가지는 않아요.';
 }
 
 /* ===================== 토론 타이머 (로컬) ===================== */
