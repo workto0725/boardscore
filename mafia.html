@@ -1,28 +1,953 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>모두의 보드점수+ · 마피아</title><style>
-:root{font-family:system-ui,'Noto Sans KR',sans-serif;color:#eafff7;background:#10231e}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0d1c20,#173529);min-height:100vh}.wrap{max-width:680px;margin:auto;padding:18px}.panel{background:#1c3832;border:1px solid #3f665b;border-radius:18px;padding:19px;margin:15px 0;box-shadow:0 8px 25px #0002}h1{font-size:25px;margin:8px 0}h2{font-size:19px;margin:0 0 14px}.muted{color:#b2ccc1;font-size:13px;line-height:1.7}.btn{border:1px solid #668f81;background:#274c41;color:#f0fff9;border-radius:11px;padding:12px 15px;font-weight:700;cursor:pointer;min-height:44px}.primary{background:#82e2bf;color:#082921;border:0}.danger{background:#754046}.actions{display:flex;flex-wrap:wrap;gap:9px}.actions .btn{flex:1}input{width:100%;border-radius:11px;background:#102620;border:1px solid #648378;color:white;padding:13px;font-size:16px;margin:8px 0 14px}.hidden{display:none!important}.person{border:1px solid #4b7265;padding:11px 13px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;gap:12px}.role{padding:24px;text-align:center;border:2px solid #9eeac9;border-radius:15px;margin:12px 0;font-size:28px;font-weight:800}.role.mafia{background:#462b34;color:#ffb9bf;border-color:#aa6574}.role.citizen{background:#204939;color:#bbffe1}.notice{padding:12px;border-radius:10px;background:#244e42;margin:10px 0}.vote{width:100%;text-align:left;margin:5px 0}.vote:disabled{opacity:.5}.status{position:sticky;top:0;background:#10231ef5;z-index:3;padding:10px 18px;border-bottom:1px solid #44675a;text-align:center}.link{color:#8af4cc;text-decoration:none}#err{color:#ffb8b8;min-height:20px;font-weight:700}#qr{background:white;width:max-content;margin:14px auto;padding:10px;border-radius:10px}.role-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #446b5d}.role-line strong{font-size:15px}.role-controls{display:flex;align-items:center;gap:10px}.role-controls .btn{width:40px;min-height:40px;padding:5px}.role-total{font-weight:800;margin:13px 0}.role-count{font-size:19px;min-width:25px;text-align:center}</style></head><body><div class="status">🎭 모두의 보드점수+ · 사회자 없는 마피아</div><main class="wrap"><a class="link" href="./">← 보드점수 홈</a><section class="panel" id="entry"><h1>🎭 마피아게임</h1><p class="muted">각자 휴대폰으로 들어와 자기 역할만 확인하세요. 앱이 밤과 낮, 투표를 진행합니다. 최소 4명, 최대 16명.</p><label>게임에서 사용할 이름<input id="nickname" maxlength="24" placeholder="이름 또는 별명" autocomplete="nickname"></label><div class="actions"><button class="btn primary" onclick="enter('create')">＋ 새 방 만들기</button><button class="btn" onclick="enter('join')">QR 방 참가하기</button></div><div id="joinFields" class="hidden"><label>방 코드<input id="roomCode" placeholder="방 링크를 열었다면 자동 입력됩니다"></label><button class="btn primary" onclick="enter('join')">방 참가</button></div></section><section class="panel hidden" id="game"><h2 id="heading">대기 중</h2><p id="hint" class="muted"></p><div id="qrArea" class="hidden"><p class="muted">친구에게 아래 QR 또는 링크를 보내세요.</p><div id="qr"></div><div class="actions"><button class="btn" onclick="shareInvite()">🔗 초대 링크 공유</button></div><p class="muted" id="inviteText"></p></div><div id="roleSettings" class="hidden"><h2>🎭 역할 인원 설정</h2><p class="muted">방장이 게임 시작 전에 인원을 정할 수 있어요. 참가자 수와 총 역할 수가 같아야 시작할 수 있습니다.</p><div id="roleCounter"></div><div class="actions"><button class="btn primary" onclick="saveRoles()">설정 저장</button></div></div><div id="roleBox" class="hidden"></div><div id="players"></div><div id="choices"></div><div id="actions"></div><p class="muted">상태는 약 3초마다 자동 갱신돼요. 각자 역할은 본인 화면에만 표시됩니다.</p></section><section class="panel" id="scorePromo" style="border-color:#69b899;background:linear-gradient(135deg,#1e483c,#18362f)"><h2>🎲 보드게임도 함께 즐기나요?</h2><p class="muted">윙스팬·스플렌더·7원더스 등 다양한 보드게임의 점수와 순위를 자동으로 계산하는 <strong>모두의 보드점수+</strong>도 만나보세요!</p><div class="actions"><a class="btn primary" style="text-decoration:none;text-align:center" href="https://workto0725.github.io/boardscore/" target="_blank" rel="noopener">모두의 보드점수+ 알아보기 ↗</a></div><p class="muted" style="margin-bottom:0">자체 앱 소개 · 출시 전에는 웹사이트로 연결됩니다.</p></section><p id="err"></p></main><script>
-const sb='https://peejfdyoteapxqeoopym.supabase.co',key='sb_publishable_1grOApiItDSaer3ExIhLzA_3e0KAEzU';
-const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;'}[c]));
-let room=new URLSearchParams(location.search).get('room'),token=null,view=null,busy=false;
-let draftRoles={citizen:3,mafia:1,police:1,doctor:1},roleDraftChanged=false;
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모두의 보드점수+ · 마피아</title>
+<style>
+:root{font-family:system-ui,'Noto Sans KR',sans-serif;color:#eafff7;background:#10231e}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#0d1c20,#173529);min-height:100vh}
+.wrap{max-width:680px;margin:auto;padding:18px}
+.panel{background:#1c3832;border:1px solid #3f665b;border-radius:18px;padding:19px;margin:15px 0;box-shadow:0 8px 25px #0002}
+h1{font-size:25px;margin:8px 0}
+h2{font-size:19px;margin:0 0 14px}
+.muted{color:#b2ccc1;font-size:13px;line-height:1.7}
+.btn{border:1px solid #668f81;background:#274c41;color:#f0fff9;border-radius:11px;padding:12px 15px;font-weight:700;cursor:pointer;min-height:44px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:#82e2bf;color:#082921;border:0}
+.btn.danger{background:#754046}
+.btn.small{min-height:34px;padding:6px 10px;font-size:12px;border-radius:9px}
+.actions{display:flex;flex-wrap:wrap;gap:9px}
+.actions .btn{flex:1}
+input,select{width:100%;border-radius:11px;background:#102620;border:1px solid #648378;color:white;padding:13px;font-size:16px;margin:8px 0 14px}
+select{width:auto;flex:0 0 auto;margin:0;min-height:44px}
+label{display:block}
+.hidden{display:none!important}
+.person{border:1px solid #4b7265;padding:11px 13px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.person .who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.role{padding:24px;text-align:center;border:2px solid #9eeac9;border-radius:15px;margin:12px 0;font-size:28px;font-weight:800}
+.role.mafia{background:#462b34;color:#ffb9bf;border-color:#aa6574}
+.role.citizen{background:#204939;color:#bbffe1;border-color:#7fd3ad}
+.role.police{background:#1d3a5c;color:#bcd9ff;border-color:#5b8fd6}
+.role.doctor{background:#16453f;color:#a8fff0;border-color:#4fd1c5}
+.role-brief{margin:-4px 0 12px;text-align:center;color:#c9e6da;font-size:13px}
+.notice{padding:12px;border-radius:10px;background:#244e42;margin:10px 0}
+.notice.inv{background:#1d3a5c;border:1px solid #4e7fbd}
+.notice.mafia-note{background:#462b34;border:1px solid #aa6574;color:#ffd7db}
+.notice.winner-banner{text-align:center;font-size:18px}
+.vote{width:100%;text-align:left;margin:5px 0}
+.vote:disabled{opacity:.5}
+.status{position:sticky;top:0;background:#10231ef5;z-index:3;padding:10px 18px;border-bottom:1px solid #44675a;text-align:center}
+.link{color:#8af4cc;text-decoration:none}
+#err{color:#ffb8b8;min-height:20px;font-weight:700}
+#qr{background:white;width:max-content;margin:14px auto;padding:10px;border-radius:10px}
+.role-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #446b5d}
+.role-line strong{font-size:15px}
+.role-controls{display:flex;align-items:center;gap:10px}
+.role-controls .btn{width:40px;min-height:40px;padding:5px}
+.role-total{font-weight:800;margin:13px 0}
+.role-total.warn{color:#ffd28a}
+.role-total.ok{color:#9ef0c9}
+.role-count{font-size:19px;min-width:25px;text-align:center}
+.sep{border:0;border-top:1px solid #3f665b;margin:18px 0}
+.badge{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#3b345f;border:1px solid #8c7fd6;border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:13px;font-weight:700;color:#e4dcff}
+.inline-warn{color:#ffd28a;font-weight:700;font-size:13px;line-height:1.6;margin:10px 0 0;width:100%}
+.inline-warn.hidden{display:none}
+.host-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rules{margin-top:16px;border-top:1px solid #3f665b;padding-top:12px}
+.rules summary{cursor:pointer;font-weight:800;padding:6px 0}
+.rules ul{margin:8px 0 0;padding-left:20px;color:#c9e6da;font-size:13px;line-height:1.8}
+.timer{border:1px solid #4e7fbd;background:#17304a;border-radius:12px;padding:12px;margin:12px 0}
+.timer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.timer-row .btn{min-height:38px;padding:7px 11px}
+.timer-display{font-size:22px;font-weight:800;min-width:76px;display:inline-block;text-align:center;letter-spacing:1px}
+.timer-display.over{color:#ffd28a;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{opacity:.35}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(18px);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;background:#1d5e4b;color:#eafff5;border:1px solid #58c9a4;border-radius:12px;padding:12px 18px;font-weight:700;z-index:20;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0006}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.info{background:#1d3a5c;border-color:#6ea4e8;color:#dcecff}
+#toast.err{background:#5c2830;border-color:#c96b7b;color:#ffd6dc}
+details.inv-history{margin-top:6px;font-size:13px;color:#cfe5f8}
+details.inv-history summary{cursor:pointer;font-weight:700}
+details.inv-history ul{margin:6px 0 0;padding-left:18px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="status">🎭 모두의 보드점수+ · 사회자 없는 마피아</div>
+<main class="wrap">
+<a class="link" href="./">← 보드점수 홈</a>
+
+<section class="panel" id="entry">
+  <h1>🎭 마피아게임</h1>
+  <p class="muted">각자 휴대폰으로 들어와 자기 역할만 확인하세요. 앱이 밤과 낮, 투표를 진행합니다. 최소 4명, 최대 16명.</p>
+  <label>게임에서 사용할 이름
+    <input id="nickname" maxlength="24" placeholder="이름 또는 별명" autocomplete="nickname">
+  </label>
+  <div class="actions">
+    <button class="btn primary" onclick="enter('create')">＋ 새 방 만들기</button>
+    <button class="btn" onclick="openJoin()">🔑 QR 방 참가하기</button>
+  </div>
+  <div id="joinFields" class="hidden">
+    <label>방 코드 또는 초대 링크
+      <input id="roomCode" placeholder="초대 링크 전체 또는 36자리 방 코드를 붙여넣으세요" autocomplete="off">
+    </label>
+    <button class="btn primary" id="joinBtn" onclick="enter('join')">방 참가</button>
+  </div>
+  <hr class="sep">
+  <h2>🤖 혼자서 연습하기</h2>
+  <p class="muted">서버 방 없이 이 기기에서만 가상 인원(봇)과 마피아 한 판을 끝까지 해 볼 수 있어요. 실제 게임에는 저장되지 않아요.</p>
+  <div class="actions">
+    <select id="practiceCount" aria-label="연습 인원">
+      <option value="6">6명</option>
+      <option value="8" selected>8명</option>
+      <option value="10">10명</option>
+    </select>
+    <button class="btn" id="practiceBtn" onclick="startPracticeFromEntry()">🤖 가상 인원으로 연습 시작</button>
+  </div>
+</section>
+
+<section class="panel hidden" id="game">
+  <div id="modeBadge" class="badge hidden"><span>🤖 연습 모드 · 이 기기에서만 진행돼요</span><button class="btn small" onclick="exitPractice()">연습 종료</button></div>
+  <h2 id="heading">대기 중</h2>
+  <p id="hint" class="muted"></p>
+
+  <div id="qrArea" class="hidden">
+    <p class="muted">친구에게 아래 QR 또는 링크를 보내세요.</p>
+    <div id="qr"></div>
+    <div class="actions"><button class="btn" onclick="shareInvite()">🔗 초대 링크 공유</button></div>
+    <p class="muted" id="inviteText"></p>
+  </div>
+
+  <div id="roleSettings" class="hidden">
+    <h2>🎭 역할 인원 설정</h2>
+    <p class="muted">방장이 게임 시작 전에 인원을 정할 수 있어요. 참가자 수와 총 역할 수가 같아야 시작할 수 있습니다.</p>
+    <div id="roleCounter"></div>
+    <div class="actions">
+      <button class="btn primary" onclick="saveRoles()">설정 저장</button>
+      <button class="btn" id="autoAssignBtn" onclick="autoAssign()">✨ 역할 자동 배분</button>
+    </div>
+  </div>
+
+  <div id="timerBox" class="timer hidden">
+    <strong>⏱ 낮 토론 타이머</strong>
+    <div class="timer-row">
+      <span id="timerDisplay" class="timer-display">--:--</span>
+      <button class="btn" onclick="startTimer(60)">60초</button>
+      <button class="btn" onclick="startTimer(90)">90초</button>
+      <button class="btn" onclick="startTimer(120)">120초</button>
+      <button class="btn" onclick="stopTimer()">■ 중지</button>
+    </div>
+    <p class="muted" id="timerStatus" style="margin:4px 0 0">이 기기에서만 보이는 진행용 타이머예요. 시간이 끝나도 자동으로 넘어가지는 않아요.</p>
+  </div>
+
+  <div id="roleBox" class="hidden"></div>
+  <div id="players"></div>
+  <div id="choices"></div>
+  <div id="actions"></div>
+  <p class="muted" id="syncNote">상태는 약 3초마다 자동 갱신돼요. 각자 역할은 본인 화면에만 표시됩니다.</p>
+
+  <details id="rulesBox" class="rules">
+    <summary>📖 역할과 규칙 보기</summary>
+    <ul>
+      <li><strong>🔪 마피아</strong>: 밤마다 제거할 대상 1명을 지목합니다. 여러 명이면 과반이 같은 대상을 지목해야 제거돼요. 지목이 갈리면 아무도 제거되지 않고 마피아에게만 안내가 보여요.</li>
+      <li><strong>🕵️ 경찰</strong>: 밤마다 1명을 조사해 마피아인지 아닌지 확인합니다. 결과는 조사 이력에 쌓여요.</li>
+      <li><strong>🩺 의사</strong>: 밤마다 1명을 보호합니다. <strong>자기 자신도 보호할 수 있어요.</strong> 마피아가 지목한 사람을 보호하면 그 밤엔 아무도 탈락하지 않아요.</li>
+      <li><strong>🕊️ 시민</strong>: 능력은 없어요. 낮에 대화로 마피아를 찾아내고 투표합니다.</li>
+      <li><strong>진행</strong>: 밤에 마피아·경찰·의사가 모두 행동하면 밤이 끝나고 낮이 됩니다. 낮에 <strong>살아 있는 사람 모두가 투표하면</strong> 결과가 발표돼요.</li>
+      <li><strong>투표</strong>: 최다 득표 1명이 탈락합니다. <strong>동점이면 아무도 탈락하지 않고</strong> 바로 다음 밤으로 넘어가요. 자기 자신에게는 투표할 수 없어요.</li>
+      <li><strong>승리</strong>: 마피아를 모두 탈락시키면 <strong>시민 승리</strong>, 마피아 수가 남은 비마피아 수 이상이 되면 <strong>마피아 승리</strong>입니다.</li>
+      <li><strong>탈락자</strong>는 투표할 수 없고 관전만 합니다.</li>
+      <li><strong>방장 도구</strong>(업데이트된 서버): 강제 진행, 참가자 추방, 게임 종료 후 같은 방에서 '한 판 더'를 할 수 있어요.</li>
+    </ul>
+  </details>
+</section>
+
+<section class="panel" id="scorePromo" style="border-color:#69b899;background:linear-gradient(135deg,#1e483c,#18362f)">
+  <h2>🎲 보드게임도 함께 즐기나요?</h2>
+  <p class="muted">윙스팬·스플렌더·7원더스 등 다양한 보드게임의 점수와 순위를 자동으로 계산하는 <strong>모두의 보드점수+</strong>도 만나보세요!</p>
+  <div class="actions"><a class="btn primary" style="text-decoration:none;text-align:center" href="https://workto0725.github.io/boardscore/" target="_blank" rel="noopener">모두의 보드점수+ 알아보기 ↗</a></div>
+  <p class="muted" style="margin-bottom:0">자체 앱 소개 · 출시 전에는 웹사이트로 연결됩니다.</p>
+</section>
+<p id="err" role="alert"></p>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== 서버 설정 ===================== */
+const SB='https://peejfdyoteapxqeoopym.supabase.co';
+const SB_KEY='sb_publishable_1grOApiItDSaer3ExIhLzA_3e0KAEzU';
+const ROLE_KEYS=['mafia','police','doctor','citizen'];
+const ROLE_LABELS={citizen:'🕊️ 시민',mafia:'🔪 마피아',police:'🕵️ 경찰',doctor:'🩺 의사'};
+const ROLE_BRIEFS={mafia:'밤마다 제거할 대상을 지목하세요. 여러 명이면 과반이 같은 대상을 지목해야 해요.',citizen:'특별한 능력은 없어요. 낮에 토론하고 투표로 마피아를 찾아내세요.',police:'밤마다 한 명을 조사해 마피아인지 확인하세요. 결과는 조사 이력에 남아요.',doctor:'밤마다 한 명을 보호하세요. 자기 자신도 보호할 수 있어요.'};
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===================== 순수 도우미 (DOM 없이 테스트 가능) ===================== */
+function extractRoomCode(raw){
+  let s=String(raw??'').trim();
+  if(!s) return '';
+  try{
+    if(/^https?:\/\//i.test(s)||s.includes('?')||s.includes('room=')){
+      const qi=s.indexOf('?');
+      if(qi>=0){
+        const q=s.slice(qi+1).split('#')[0];
+        const r=new URLSearchParams(q).get('room');
+        if(r) s=r;
+      }
+    }
+  }catch(e){}
+  s=s.trim();
+  return UUID_RE.test(s)?s.toLowerCase():'';
+}
+function roleTotal(r){ return ROLE_KEYS.reduce((a,k)=>a+(Number(r&&r[k])||0),0); }
+function autoRoleCounts(n){
+  n=Number(n)||0;
+  let mafia=1;
+  if(n>=6) mafia=2;
+  if(n>=9) mafia=3;
+  if(n>=12) mafia=4;
+  if(n>=15) mafia=5;
+  const police=n>=4?1:0, doctor=n>=4?1:0;
+  const citizen=Math.max(1, n-mafia-police-doctor);
+  return {mafia,police,doctor,citizen};
+}
+function roleRuleError(r){
+  const total=roleTotal(r);
+  if((Number(r&&r.citizen)||0)<1) return '시민은 최소 1명이어야 해요.';
+  if((Number(r&&r.mafia)||0)<1) return '마피아는 최소 1명이어야 해요.';
+  if(total<4||total>16) return '역할 인원 합계는 4~16명이어야 해요.';
+  if((Number(r.mafia)||0)>=(total-(Number(r.mafia)||0))) return '마피아는 다른 역할 전체보다 적어야 해요.';
+  return '';
+}
+function startBlockReason(r,n){
+  if(n<4) return '참가자가 '+n+'명이에요. 4명 이상 모여야 시작할 수 있어요.';
+  const rule=roleRuleError(r);
+  if(rule) return rule;
+  const total=roleTotal(r);
+  if(total!==n) return '역할 합계 '+total+'명 · 참가자 '+n+'명 — '+(total>n ? (total-n)+'명 줄이거나 참가자를 기다려 주세요' : (n-total)+'명 더 채워 주세요')+'. [✨ 역할 자동 배분]을 누르면 한 번에 맞춰요.';
+  return '';
+}
+function shuffleWith(arr,rng){
+  rng=rng||Math.random;
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+  return arr;
+}
+function makePracticeGame(n, myName, rng){
+  rng=rng||Math.random;
+  n=Math.max(4,Math.min(16,Math.round(Number(n)||8)));
+  const counts=autoRoleCounts(n);
+  const roles=[];
+  ROLE_KEYS.forEach(k=>{ for(let i=0;i<counts[k];i++) roles.push(k); });
+  shuffleWith(roles,rng);
+  const players=[{id:'me',name:String(myName||'나').slice(0,24)||'나',isMe:true,role:roles[0],alive:true}];
+  for(let i=1;i<n;i++) players.push({id:'bot'+i,name:'봇'+i,isMe:false,role:roles[i],alive:true});
+  const g={practice:true,n,players,phase:'night',round:1,winner:null,nightActions:{},dayVotes:{},lastEvent:'첫 번째 밤입니다.',eliminated:null,investigations:[],mafiaNote:null};
+  practiceBotNight(g,rng);
+  return g;
+}
+function practiceBotNight(g,rng){
+  rng=rng||Math.random;
+  const alive=g.players.filter(p=>p.alive);
+  const user=alive.find(p=>p.isMe);
+  const botMafias=alive.filter(p=>p.role==='mafia'&&!p.isMe);
+  if(botMafias.length && !(user&&user.role==='mafia')){
+    const targets=alive.filter(p=>p.role!=='mafia'&&!p.isMe);
+    const pool=targets.length?targets:alive.filter(p=>p.role!=='mafia');
+    const target=pool[Math.floor(rng()*pool.length)]||alive.find(p=>!p.isMe)||alive[0];
+    if(target) botMafias.forEach(m=>{ g.nightActions[m.id]=target.id; });
+  }
+  const doctor=alive.find(p=>p.role==='doctor');
+  if(doctor&&!doctor.isMe) g.nightActions[doctor.id]=alive[Math.floor(rng()*alive.length)].id;
+  const police=alive.find(p=>p.role==='police');
+  if(police&&!police.isMe){
+    const cands=alive.filter(p=>!p.isMe);
+    const pool=cands.length?cands:alive;
+    g.nightActions[police.id]=(pool[Math.floor(rng()*pool.length)]||alive[0]).id;
+  }
+}
+function practiceWinner(g){
+  const alive=g.players.filter(p=>p.alive);
+  const m=alive.filter(p=>p.role==='mafia').length;
+  if(m===0) return 'citizen';
+  if(m>=alive.length-m) return 'mafia';
+  return null;
+}
+function practiceResolveNight(g){
+  const alive=g.players.filter(p=>p.alive);
+  const mafias=alive.filter(p=>p.role==='mafia');
+  const picks={};
+  mafias.forEach(m=>{ const t=g.nightActions[m.id]; if(t) picks[t]=(picks[t]||0)+1; });
+  const mafiaCount=mafias.length;
+  let killId=null;
+  Object.keys(picks).forEach(tid=>{ if(picks[tid]*2>mafiaCount) killId=tid; });
+  g.mafiaNote=null;
+  if(mafiaCount>0){
+    const summary=Object.keys(picks).map(tid=>{ const p=g.players.find(x=>x.id===tid); return (p?p.name:'?')+' '+picks[tid]+'표'; }).join(' · ');
+    const distinct=Object.keys(picks).length;
+    if(!killId){
+      g.mafiaNote='마피아 지목이 모이지 않았어요 ('+(summary||'지목 없음')+'). 과반('+(Math.floor(mafiaCount/2)+1)+'명)이 같은 대상을 지목해야 제거돼요.';
+    }else{
+      const k=g.players.find(x=>x.id===killId);
+      g.mafiaNote='제거 대상: '+(k?k.name:'?')+' ('+summary+')';
+    }
+  }
+  const doctor=alive.find(p=>p.role==='doctor');
+  const savedId=doctor?g.nightActions[doctor.id]:null;
+  const police=alive.find(p=>p.role==='police');
+  if(police){
+    const tid=g.nightActions[police.id];
+    if(tid){
+      const t=g.players.find(p=>p.id===tid);
+      if(t){
+        const isMafia=t.role==='mafia';
+        const text=t.name+' → '+(isMafia?'마피아입니다':'마피아가 아닙니다');
+        g.investigations.push({round:g.round,name:t.name,text,short:t.name+': '+(isMafia?'마피아':'마피아 아님'),isMafia});
+      }
+    }
+  }
+  g.eliminated=null;
+  if(killId&&savedId===killId){
+    g.lastEvent='밤사이 아무도 탈락하지 않았습니다.';
+  }else if(killId){
+    const t=g.players.find(p=>p.id===killId);
+    t.alive=false;
+    g.lastEvent='밤사이 '+t.name+' 님이 탈락했습니다.';
+    g.eliminated={id:t.id,name:t.name,reason:'night'};
+  }else{
+    g.lastEvent='밤사이 아무도 탈락하지 않았습니다.';
+  }
+  g.nightActions={}; g.dayVotes={};
+  const w=practiceWinner(g);
+  if(w){ g.winner=w; g.phase='finished'; }
+  else { g.phase='day'; }
+  return g;
+}
+function practiceBotVotes(g,rng){
+  rng=rng||Math.random;
+  const alive=g.players.filter(p=>p.alive);
+  const known=new Set(g.investigations.filter(i=>i.isMafia).map(i=>i.name));
+  alive.filter(p=>!p.isMe).forEach(b=>{
+    if(g.dayVotes[b.id]) return;
+    const cands=alive.filter(p=>p.id!==b.id);
+    if(!cands.length) return;
+    let choice=null;
+    if(b.role==='police'){ const m=cands.find(p=>known.has(p.name)); if(m) choice=m; }
+    if(!choice&&b.role==='mafia'){ const non=cands.filter(p=>p.role!=='mafia'); if(non.length) choice=non[Math.floor(rng()*non.length)]; }
+    if(!choice) choice=cands[Math.floor(rng()*cands.length)];
+    if(choice) g.dayVotes[b.id]=choice.id;
+  });
+}
+function practiceResolveDay(g,rng){
+  const alive=g.players.filter(p=>p.alive);
+  const counts={};
+  alive.forEach(p=>{ const t=g.dayVotes[p.id]; if(t) counts[t]=(counts[t]||0)+1; });
+  const entries=Object.keys(counts).map(k=>[k,counts[k]]).sort((a,b)=>b[1]-a[1]);
+  let outId=null;
+  if(entries.length && (entries.length===1 || entries[0][1]>entries[1][1])) outId=entries[0][0];
+  g.eliminated=null;
+  if(outId){
+    const t=g.players.find(p=>p.id===outId);
+    t.alive=false;
+    g.lastEvent='투표로 '+t.name+' 님이 탈락했습니다.';
+    g.eliminated={id:t.id,name:t.name,reason:'vote'};
+  }else{
+    g.lastEvent='동점으로 아무도 탈락하지 않았습니다.';
+  }
+  g.dayVotes={}; g.nightActions={}; g.mafiaNote=null;
+  const w=practiceWinner(g);
+  if(w){ g.winner=w; g.phase='finished'; g.round=g.round+1; }
+  else { g.round=g.round+1; g.phase='night'; practiceBotNight(g,rng||Math.random); }
+  return g;
+}
+function practiceUserPick(g,targetId,rng){
+  rng=rng||Math.random;
+  const user=g.players.find(p=>p.isMe);
+  if(!user) return g;
+  if(g.phase==='night'){
+    if(!user.alive||user.role==='citizen') return g;
+    const target=g.players.find(p=>p.id===targetId&&p.alive);
+    if(!target) return g;
+    if(targetId==='me'&&user.role!=='doctor') return g;
+    g.nightActions['me']=targetId;
+    if(user.role==='mafia') g.players.filter(p=>p.alive&&p.role==='mafia'&&!p.isMe).forEach(m=>{ g.nightActions[m.id]=targetId; });
+    practiceResolveNight(g);
+  }else if(g.phase==='day'){
+    if(!user.alive||targetId==='me') return g;
+    const target=g.players.find(p=>p.id===targetId&&p.alive);
+    if(!target) return g;
+    g.dayVotes['me']=targetId;
+    practiceBotVotes(g,rng);
+    practiceResolveDay(g,rng);
+  }
+  return g;
+}
+function practiceAutoAdvance(g,rng){
+  rng=rng||Math.random;
+  const user=g.players.find(p=>p.isMe);
+  if(!user) return g;
+  if(g.phase==='night'&&(!user.alive||user.role==='citizen')) practiceResolveNight(g);
+  else if(g.phase==='day'&&!user.alive){ practiceBotVotes(g,rng); practiceResolveDay(g,rng); }
+  return g;
+}
+function practiceViewOf(g){
+  const user=g.players.find(p=>p.isMe);
+  const showRoles=g.phase==='finished';
+  const invForPolice=user.role==='police'?g.investigations:[];
+  return {
+    practice:true, host:true, myId:'me', role:user.role, alive:user.alive, phase:g.phase, round:g.round,
+    voted:g.phase==='night'?!!g.nightActions['me']:(g.phase==='day'?!!g.dayVotes['me']:false),
+    winner:g.winner,
+    players:g.players.map(p=>({id:p.id,name:p.name,role:showRoles?p.role:null,alive:p.alive,voted:g.phase==='day'&&!!g.dayVotes[p.id]})),
+    lastEvent:g.lastEvent, roleCounts:autoRoleCounts(g.n),
+    investigation:invForPolice.length?invForPolice[invForPolice.length-1].text:null,
+    investigationHistory:invForPolice.map(i=>({round:i.round,name:i.name,text:i.text,short:i.short,isMafia:i.isMafia})),
+    mafiaNote:user.role==='mafia'?g.mafiaNote:null,
+    eliminated:g.eliminated, features:['practice'], version:2
+  };
+}
+
+/* ===================== 앱 상태 ===================== */
+let mode='online';
+let room=new URLSearchParams(location.search).get('room');
+let token=null, view=null, busy=false;
+let draftRoles={citizen:3,mafia:1,police:1,doctor:1}, roleDraftChanged=false;
+let pendingInv=null;
+let invHistory=[];
+let prevSnapshot=null;
+let practice=null;
+let qrFor='';
+let toastTimer=null, errTimer=null;
+let timer={iv:null,endAt:0,left:0,total:0,key:''};
 
 const storageKey=()=>room?'mafia-player-'+room:'';
-async function api(action,target=null,name=null){const response=await fetch(sb+'/rest/v1/rpc/mafia_action',{method:'POST',headers:{'apikey':key,'Content-Type':'application/json'},body:JSON.stringify({p_room:room,p_player:token,p_action:action,p_name:name,p_target:target})});const data=await response.json();if(!response.ok)throw Error(data.message||'서버 연결 오류');return data}
-function showError(e){$('err').textContent=e.message||String(e);setTimeout(()=>$('err').textContent='',6500)}
-async function enter(action){if(busy)return;const name=$('nickname').value.trim();if(!name){showError(Error('이름을 입력해 주세요'));return}if(action==='join'&&!room){$('joinFields').classList.remove('hidden');room=$('roomCode').value.trim();if(!/^[0-9a-f-]{36}$/i.test(room))return}if(action==='create')room=crypto.randomUUID();token=crypto.randomUUID();busy=true;try{view=await api(action,null,name);localStorage.setItem(storageKey(),token);localStorage.setItem('mafia-name',name);history.replaceState(null,'','?room='+room);$('entry').classList.add('hidden');$('game').classList.remove('hidden');render();}catch(e){showError(e)}finally{busy=false}}
-function invite(){return location.origin+location.pathname+'?room='+encodeURIComponent(room)}
-async function shareInvite(){const link=invite();try{if(navigator.share)await navigator.share({title:'마피아게임 초대',url:link});else await navigator.clipboard.writeText(link)}catch(e){if(e.name!=='AbortError')prompt('링크를 복사하세요',link)}}
-async function doAction(action,target){if(busy)return;busy=true;try{view=await api(action,target);render()}catch(e){showError(e)}finally{busy=false}}
-function editRole(role,delta){draftRoles[role]=Math.max(role==='citizen'||role==='mafia'?1:0,Math.min(16,draftRoles[role]+delta));roleDraftChanged=true;renderRoles()}
-function renderRoles(){const labels={citizen:'🕊️ 시민',mafia:'🔪 마피아',police:'🕵️ 경찰',doctor:'🩺 의사'};const total=Object.values(draftRoles).reduce((a,b)=>a+b,0);$('roleCounter').innerHTML=Object.keys(labels).map(k=>'<div class="role-line"><strong>'+labels[k]+'</strong><div class="role-controls"><button class="btn" onclick="editRole(\''+k+'\',-1)">−</button><span class="role-count">'+draftRoles[k]+'</span><button class="btn" onclick="editRole(\''+k+'\',1)">＋</button></div></div>').join('')+'<div class="role-total">총 '+total+'명 · 현재 참가 '+(view?.players?.length||0)+'명</div>'}
-async function saveRoles(){if(!view?.host||view.phase!=='lobby')return;const total=Object.values(draftRoles).reduce((a,b)=>a+b,0);if(total<4||total>16||draftRoles.mafia>=total-draftRoles.mafia){showError(Error('4~16명, 마피아는 다른 역할 전체보다 적어야 합니다'));return}try{const r=await fetch(sb+'/rest/v1/rpc/mafia_config',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_room:room,p_player:token,p_counts:draftRoles})});const v=await r.json();if(!r.ok)throw Error(v.message||'설정 저장 실패');roleDraftChanged=false;view.roleCounts=v;render();$('err').textContent='역할 인원 설정을 저장했어요.'}catch(e){showError(e)}}
-function render(){if(!view)return;$('scorePromo').classList.toggle('hidden',view.phase==='night'||view.phase==='day');const p=view.players||[],phase=view.phase;const titles={lobby:'참가자를 기다리는 중',night:view.round+'번째 밤',day:view.round+'번째 낮',finished:'게임 종료'};$('heading').textContent=titles[phase]||'마피아';const role=view.role;if(view.roleCounts&&!roleDraftChanged)draftRoles={...view.roleCounts};$('roleSettings').classList.toggle('hidden',phase!=='lobby'||!view.host);if(phase==='lobby'&&view.host)renderRoles();$('hint').textContent=phase==='lobby'?'방장이 역할 인원을 설정하고 총 인원만큼 참가하면 시작할 수 있어요.':phase==='night'?'모두 눈을 감으세요. 마피아는 제거할 대상을 선택합니다.':phase==='day'?'누가 마피아인지 서로 이야기한 뒤 각자 한 명에게 투표하세요.' :'게임이 끝났습니다.';$('qrArea').classList.toggle('hidden',phase!=='lobby');if(phase==='lobby'){$('inviteText').textContent=invite();$('qr').innerHTML='';if(typeof QRCode==='function')new QRCode($('qr'),{text:invite(),width:180,height:180})}
-$('roleBox').classList.toggle('hidden',phase==='lobby');if(phase!=='lobby')$('roleBox').innerHTML='<div class="role '+(role==='mafia'?'mafia':'citizen')+'">'+({mafia:'🔪 당신은 마피아',citizen:'🕊️ 당신은 시민',police:'🕵️ 당신은 경찰',doctor:'🩺 당신은 의사'}[role]||'역할 확인')+'</div>'+(view.investigation&&role==='police'?'<p class="notice">최근 조사: '+esc(view.investigation)+'</p>':'')+(view.lastEvent?'<p class="notice">'+esc(view.lastEvent)+'</p>':'')+(view.alive?'':'<p class="notice">탈락했습니다. 투표할 수 없어요.</p>');
-$('players').innerHTML='<h2>참가자 '+p.length+'명</h2>'+p.map(x=>'<div class="person"><span>'+esc(x.name)+(x.id===view.myId?' (나)':'')+'</span><span>'+(x.alive?'참가 중':'탈락')+(phase==='day'&&x.voted?' · 투표함':'')+(phase==='finished'?' · '+(x.role==='mafia'?'마피아':'시민'):'')+'</span></div>').join('');
-let eligible=phase==='day'&&view.alive||phase==='night'&&view.alive&&['mafia','police','doctor'].includes(role);
-$('choices').innerHTML=eligible?'<h2>'+(phase==='night'?({mafia:'밤: 제거할 사람',police:'밤: 조사할 사람',doctor:'밤: 보호할 사람'}[role]):'낮: 마피아로 의심되는 사람')+' 선택</h2>'+(view.voted?'<p class="notice">선택 완료! 다른 사람의 선택을 기다려요. (다시 선택하면 변경됩니다.)</p>':'')+p.filter(x=>x.alive&&(x.id!==view.myId||phase==='night'&&role==='doctor')).map(x=>'<button class="btn vote" onclick="doAction(\'vote\',\''+x.id+'\')">'+esc(x.name)+' 선택</button>').join(''):'';
-$('actions').innerHTML=phase==='lobby'?(view.host?'<button class="btn primary" onclick="doAction(\'start\')">🎭 게임 시작 (역할 인원 확인)</button>':'<p class="notice">방장이 시작하면 내 역할이 표시됩니다.</p>'):'';
-if(phase==='finished')$('actions').innerHTML='<div class="notice"><strong>'+(view.winner==='mafia'?'🔪 마피아 승리!':'🕊️ 시민 승리!')+'</strong></div><a class="btn link" href="./mafia.html">새 방 만들기</a>';
+const invKey=()=>room?'mafia-inv-'+room:'';
+function loadInv(){ try{ const raw=localStorage.getItem(invKey()); const arr=raw?JSON.parse(raw):[]; return Array.isArray(arr)?arr:[]; }catch(e){ return []; } }
+function saveInv(){ try{ if(invKey()) localStorage.setItem(invKey(),JSON.stringify(invHistory)); }catch(e){} }
+
+function toast(message,kind){
+  const el=$('toast'); if(!el) return;
+  el.textContent=message;
+  el.className='show '+(kind||'ok');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ el.className=''; },3400);
 }
-async function sync(){if(!token||!room||busy)return;try{view=await api('state');render()}catch(e){showError(e)}}
-(async()=>{const name=localStorage.getItem('mafia-name');if(name)$('nickname').value=name;if(room){token=localStorage.getItem(storageKey());if(token){try{view=await api('state');$('entry').classList.add('hidden');$('game').classList.remove('hidden');render()}catch(e){token=null}}else{$('joinFields').classList.remove('hidden')}}setInterval(sync,3000)})();
-</script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script></body></html>
+function showError(e){
+  const m=(typeof e==='string')?e:(e&&e.message)||String(e);
+  const el=$('err'); if(el) el.textContent=m;
+  clearTimeout(errTimer);
+  errTimer=setTimeout(()=>{ const x=$('err'); if(x) x.textContent=''; },6500);
+  toast(m,'err');
+}
+function friendlyError(e){
+  const m=String((e&&e.message)||e||'');
+  if(/invalid input syntax|22P02|uuid/i.test(m)) return '방 코드를 찾지 못했어요. 초대 링크나 방 코드를 다시 확인해 주세요.';
+  if(/Failed to fetch|NetworkError|Load failed|서버 연결/i.test(m)) return '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  if(/참가할 수 없는 방/.test(m)) return '참가할 수 없는 방이에요. 이미 게임이 시작됐거나 없는 방이에요.';
+  return m||'알 수 없는 오류가 발생했어요.';
+}
+function hasFeature(f){ return Array.isArray(view&&view.features)&&view.features.includes(f); }
+
+async function api(action,target,name){
+  const response=await fetch(SB+'/rest/v1/rpc/mafia_action',{
+    method:'POST',
+    headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({p_room:room,p_player:token,p_action:action,p_name:name,p_target:target})
+  });
+  let data=null;
+  try{ data=await response.json(); }catch(e){ data=null; }
+  if(!response.ok) throw Error((data&&data.message)||'서버 연결 오류');
+  return data;
+}
+
+/* ===================== 초대/QR ===================== */
+function invite(){ return location.origin+location.pathname+'?room='+encodeURIComponent(room); }
+async function shareInvite(){
+  const link=invite();
+  try{
+    if(navigator.share) await navigator.share({title:'마피아게임 초대',url:link});
+    else await navigator.clipboard.writeText(link);
+    toast('초대 링크를 공유했어요.','info');
+  }catch(e){
+    if(e&&e.name!=='AbortError') prompt('링크를 복사하세요',link);
+  }
+}
+function renderQr(){
+  const area=$('qrArea');
+  if(!view||mode!=='online'||view.phase!=='lobby'){ if(area) area.classList.add('hidden'); qrFor=''; return; }
+  area.classList.remove('hidden');
+  const link=invite();
+  $('inviteText').textContent=link;
+  if(qrFor===link) return;
+  if(typeof QRCode!=='function') return; // 라이브러리 로드 후 window load에서 다시 시도
+  try{
+    const box=$('qr'); box.innerHTML='';
+    new QRCode(box,{text:link,width:180,height:180});
+    qrFor=link;
+  }catch(e){}
+}
+
+/* ===================== 참가/방 만들기 ===================== */
+function openJoin(){
+  $('joinFields').classList.remove('hidden');
+  if(room&&!$('roomCode').value) $('roomCode').value=room;
+  $('roomCode').focus();
+}
+async function enter(action){
+  if(busy) return;
+  const name=$('nickname').value.trim();
+  if(!name){ showError('이름을 입력해 주세요.'); $('nickname').focus(); return; }
+  if(name.length>24){ showError('이름은 1~24자로 입력해 주세요.'); return; }
+  if(action==='join'){
+    const code=extractRoomCode($('roomCode').value||room||'');
+    if(!code){
+      showError('방 코드 형식이 올바르지 않아요. 초대 링크 전체를 붙여넣거나 36자리 방 코드를 입력해 주세요.');
+      $('roomCode').focus();
+      return;
+    }
+    room=code;
+  }
+  if(action==='create') room=crypto.randomUUID();
+  token=crypto.randomUUID();
+  busy=true;
+  const errEl=$('err'); if(errEl) errEl.textContent='';
+  try{
+    const v=await api(action,null,name);
+    view=v; mode='online'; practice=null; prevSnapshot=null; pendingInv=null;
+    invHistory=loadInv();
+    localStorage.setItem(storageKey(),token);
+    localStorage.setItem('mafia-name',name);
+    history.replaceState(null,'','?room='+room);
+    $('entry').classList.add('hidden'); $('game').classList.remove('hidden');
+    render();
+  }catch(e){
+    token=null;
+    showError(friendlyError(e));
+  }finally{ busy=false; }
+}
+
+/* ===================== 역할 설정 ===================== */
+function editRole(role,delta){
+  const min=(role==='mafia'||role==='citizen')?1:0;
+  draftRoles[role]=Math.max(min,Math.min(16,(Number(draftRoles[role])||0)+delta));
+  roleDraftChanged=true;
+  renderRoles();
+}
+function renderRoles(){
+  if(!view) return;
+  const total=roleTotal(draftRoles), n=(view.players||[]).length;
+  const diff=total-n;
+  $('roleCounter').innerHTML=ROLE_KEYS.map(k=>'<div class="role-line"><strong>'+ROLE_LABELS[k]+'</strong><div class="role-controls"><button class="btn" aria-label="'+ROLE_LABELS[k]+' 줄이기" onclick="editRole(\''+k+'\',-1)">−</button><span class="role-count">'+(Number(draftRoles[k])||0)+'</span><button class="btn" aria-label="'+ROLE_LABELS[k]+' 늘리기" onclick="editRole(\''+k+'\',1)">＋</button></div></div>').join('')+'<div class="role-total '+(diff===0?'ok':'warn')+'">총 '+total+'명 · 현재 참가 '+n+'명 '+(diff===0?'✓':'('+(diff>0?'+':'')+diff+'명)</div>');
+  const btn=$('autoAssignBtn');
+  if(btn){ btn.textContent='✨ '+(n>=4?n+'명에 맞게 자동 배분':'역할 자동 배분'); btn.disabled=n<4||n>16; }
+  updateStartState();
+}
+function updateStartState(){
+  const warn=$('startWarn'), btn=$('startBtn');
+  if(!warn||!btn||!view) return;
+  const n=(view.players||[]).length;
+  const reason=startBlockReason(draftRoles,n);
+  btn.disabled=!!reason;
+  warn.textContent=reason?('⚠️ '+reason):'';
+  warn.classList.toggle('hidden',!reason);
+}
+async function saveRoles(successMsg){
+  if(busy) return;
+  if(mode!=='online'||!view||!view.host||view.phase!=='lobby') return;
+  const rule=roleRuleError(draftRoles);
+  if(rule){ showError(rule); return; }
+  busy=true;
+  try{
+    const r=await fetch(SB+'/rest/v1/rpc/mafia_config',{
+      method:'POST',
+      headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_room:room,p_player:token,p_counts:draftRoles})
+    });
+    let v=null; try{ v=await r.json(); }catch(e){}
+    if(!r.ok) throw Error((v&&v.message)||'설정 저장 실패');
+    roleDraftChanged=false;
+    view.roleCounts=v;
+    draftRoles={...v};
+    render();
+    toast(successMsg||'역할 인원 설정을 저장했어요.','ok');
+  }catch(e){
+    showError(friendlyError(e));
+  }finally{ busy=false; }
+}
+async function autoAssign(){
+  if(mode!=='online'||!view||!view.host||view.phase!=='lobby'||busy) return;
+  const n=(view.players||[]).length;
+  if(n<4||n>16){ toast('참가자가 4명 이상 모여야 역할을 자동 배분할 수 있어요. (현재 '+n+'명)','err'); return; }
+  draftRoles=autoRoleCounts(n);
+  roleDraftChanged=true;
+  renderRoles();
+  await saveRoles('✨ '+n+'명에게 맞는 역할을 자동 배분해 저장했어요.');
+}
+async function startGame(){
+  if(mode!=='online'||busy||!view) return;
+  if(roleDraftChanged){
+    await saveRoles('역할 인원 설정을 저장했어요. 게임을 시작할게요.');
+    if(roleDraftChanged) return; // 저장 실패 시 시작하지 않음
+  }
+  doAction('start');
+}
+
+/* ===================== 온라인 게임 액션 ===================== */
+function normalizeServerHistory(list){
+  if(!Array.isArray(list)) return null;
+  return list.map(h=>({
+    round:h.round,
+    name:h.name,
+    text:h.text||((h.name||'?')+' → '+(h.isMafia?'마피아입니다':'마피아가 아닙니다')),
+    short:h.short||((h.name||'?')+': '+(h.isMafia?'마피아':'마피아 아님')),
+    isMafia:!!h.isMafia
+  }));
+}
+function recordInvestigation(v,pending){
+  if(!v||v.role!=='police'||!v.investigation) return;
+  const serverList=normalizeServerHistory(v.investigationHistory);
+  if(serverList){
+    invHistory=serverList; saveInv(); pendingInv=null; return;
+  }
+  if(!pending) return;
+  const res=String(v.investigation);
+  const isMafia=res==='마피아입니다';
+  const entry={round:pending.round,name:pending.name,text:pending.name+' → '+res,short:pending.name+': '+(isMafia?'마피아':'마피아 아님'),isMafia};
+  const last=invHistory[invHistory.length-1];
+  if(last&&last.round===entry.round&&last.name===entry.name) invHistory[invHistory.length-1]=entry;
+  else if(!invHistory.some(h=>h.round===entry.round&&h.name===entry.name)) invHistory.push(entry);
+  saveInv();
+  pendingInv=null;
+}
+function applyView(v,fromAction){
+  if(mode!=='online') return;
+  const before=view;
+  view=v;
+  if(v.phase==='lobby'&&(!before||before.phase!=='lobby'||v.round===0)){ invHistory=[]; saveInv(); pendingInv=null; }
+  if(v.role==='police'&&v.investigation) recordInvestigation(v,pendingInv);
+  if(pendingInv&&v.round!==pendingInv.round) pendingInv=null;
+  if(Array.isArray(v.investigationHistory)&&v.role==='police'){ const list=normalizeServerHistory(v.investigationHistory); if(list){ invHistory=list; saveInv(); } }
+  render();
+}
+async function doAction(action,target,targetName){
+  if(busy) return;
+  if(mode!=='online') return;
+  busy=true;
+  if(action==='vote'&&view&&view.phase==='night'&&view.role==='police'&&target){
+    pendingInv={id:target,name:targetName||'?',round:view.round};
+  }
+  try{
+    const v=await api(action,target);
+    applyView(v,true);
+  }catch(e){
+    if(action==='vote') pendingInv=null;
+    showError(friendlyError(e));
+  }finally{ busy=false; }
+}
+function pick(id){
+  if(busy) return;
+  if(mode==='practice'){ practicePick(id); return; }
+  const target=(view&&view.players||[]).find(p=>p.id===id);
+  doAction('vote',id,target?target.name:'');
+}
+function kickPlayer(id){
+  if(mode!=='online'||!view) return;
+  const target=(view.players||[]).find(p=>p.id===id);
+  const name=target?target.name:'이 참가자';
+  if(!confirm(name+' 님을 방에서 추방할까요?')) return;
+  doAction('kick',id);
+}
+function hostForce(){
+  if(mode!=='online'||!view) return;
+  const what=view.phase==='night'?'지금까지의 밤 선택으로 이 밤을 바로 끝낼까요?':'지금까지의 투표로 이 낮을 바로 끝낼까요?';
+  if(!confirm(what+' (아직 선택하지 않은 사람은 없는 것으로 처리돼요)')) return;
+  doAction('force');
+}
+
+/* ===================== 연습 모드 ===================== */
+function startPracticeFromEntry(){
+  const raw=$('nickname').value.trim()||'나';
+  if(raw.length>24){ showError('이름은 1~24자로 입력해 주세요.'); return; }
+  const n=Number($('practiceCount').value)||8;
+  localStorage.setItem('mafia-name',raw);
+  practice=makePracticeGame(n,raw,Math.random);
+  mode='practice'; room=null; token=null; view=practiceViewOf(practice);
+  invHistory=[]; pendingInv=null; prevSnapshot=null;
+  $('entry').classList.add('hidden'); $('game').classList.remove('hidden');
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  render();
+}
+function restartPractice(){
+  if(!practice) return;
+  const user=practice.players.find(p=>p.isMe);
+  practice=makePracticeGame(practice.n,user?user.name:'나',Math.random);
+  mode='practice'; view=practiceViewOf(practice);
+  invHistory=[]; pendingInv=null; prevSnapshot=null;
+  render();
+}
+function exitPractice(){
+  mode='online'; practice=null; view=null; token=null; room=null;
+  invHistory=[]; pendingInv=null; prevSnapshot=null;
+  stopTimer();
+  $('game').classList.add('hidden'); $('entry').classList.remove('hidden');
+  $('joinFields').classList.add('hidden'); $('roomCode').value='';
+  const errEl=$('err'); if(errEl) errEl.textContent='';
+}
+function practicePick(targetId){
+  if(busy||!practice||mode!=='practice') return;
+  const g=practice;
+  const user=g.players.find(p=>p.isMe);
+  if(!user) return;
+  if(g.phase==='night'&&user.role==='citizen') return;
+  practiceUserPick(g,targetId,Math.random);
+  view=practiceViewOf(g);
+  render();
+}
+function practiceAdvance(){
+  if(busy||!practice||mode!=='practice') return;
+  const g=practice;
+  practiceAutoAdvance(g,Math.random);
+  view=practiceViewOf(g);
+  render();
+}
+
+/* ===================== 토론 타이머 (로컬) ===================== */
+function formatSec(s){ s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function timerDisplay(){
+  const el=$('timerDisplay'); if(!el) return;
+  if(timer.iv){
+    const s=Math.max(0,Math.ceil((timer.endAt-Date.now())/1000));
+    el.textContent=formatSec(s);
+    el.classList.toggle('over',s<=0);
+  }else if(timer.left>0){
+    el.textContent=formatSec(timer.left);
+  }else{
+    el.textContent='--:--';
+  }
+}
+function startTimer(sec){
+  if(timer.iv){ clearInterval(timer.iv); timer.iv=null; }
+  timer.total=sec; timer.left=sec; timer.endAt=Date.now()+sec*1000;
+  const st=$('timerStatus'); if(st) st.textContent='토론이 진행 중이에요. 시간이 끝나면 알려 드릴게요.';
+  const el=$('timerDisplay'); if(el) el.classList.remove('over');
+  timer.iv=setInterval(timerTick,250);
+  timerTick();
+}
+function timerTick(){
+  const s=Math.max(0,Math.ceil((timer.endAt-Date.now())/1000));
+  timer.left=s;
+  timerDisplay();
+  if(s<=0){
+    if(timer.iv){ clearInterval(timer.iv); timer.iv=null; }
+    const el=$('timerDisplay'); if(el){ el.textContent='00:00'; el.classList.add('over'); }
+    const st=$('timerStatus'); if(st) st.textContent='⏰ 시간 종료! 투표해 주세요.';
+    toast('⏰ 토론 시간이 끝났어요! 투표해 주세요.','info');
+    try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
+  }
+}
+function stopTimer(){
+  if(timer.iv){ clearInterval(timer.iv); timer.iv=null; }
+  timer.left=0; timer.total=0;
+  const el=$('timerDisplay'); if(el){ el.classList.remove('over'); el.textContent='--:--'; }
+  const st=$('timerStatus'); if(st) st.textContent='이 기기에서만 보이는 진행용 타이머예요. 시간이 끝나도 자동으로 넘어가지는 않아요.';
+}
+function renderTimer(){
+  const box=$('timerBox'); if(!box||!view) return;
+  if(view.phase!=='day'){ box.classList.add('hidden'); if(timer.iv||timer.left){ stopTimer(); } timer.key=''; return; }
+  box.classList.remove('hidden');
+  const key=(mode==='practice'?'practice':room)+'|'+view.round;
+  if(timer.key!==key){ stopTimer(); timer.key=key; }
+  timerDisplay();
+}
+
+/* ===================== 렌더링 ===================== */
+function fallbackEliminationNotice(v){
+  if(mode!=='online'||!prevSnapshot) return '';
+  if(!prevSnapshot.alive||!prevSnapshot.alive.size) return '';
+  const names=[];
+  prevSnapshot.alive.forEach((name,id)=>{
+    const cur=(v.players||[]).find(p=>p.id===id);
+    if(!cur||!cur.alive) names.push(name);
+  });
+  if(!names.length) return '';
+  const ev=String(v.lastEvent||'');
+  if(names.every(n=>ev.includes(n))) return '';
+  if(prevSnapshot.phase==='night'&&(v.phase==='day'||v.phase==='finished')) return '밤사이 '+names.join(', ')+' 님이 탈락했습니다.';
+  if(prevSnapshot.phase==='day'&&(v.phase==='night'||v.phase==='finished')) return '투표로 '+names.join(', ')+' 님이 탈락했습니다.';
+  return '';
+}
+function roleCard(role){
+  const cls=role==='mafia'?'mafia':role==='police'?'police':role==='doctor'?'doctor':'citizen';
+  const label={mafia:'🔪 당신은 마피아',citizen:'🕊️ 당신은 시민',police:'🕵️ 당신은 경찰',doctor:'🩺 당신은 의사'}[role]||'역할 확인';
+  return '<div class="role '+cls+'">'+label+'</div>';
+}
+function roleLabel(role){
+  return {mafia:'🔪 마피아',police:'🕵️ 경찰',doctor:'🩺 의사',citizen:'🕊️ 시민'}[role]||'시민';
+}
+function renderRoleBox(v,fallback){
+  const box=$('roleBox');
+  if(!v||v.phase==='lobby'){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  box.classList.remove('hidden');
+  const role=v.role;
+  let html=roleCard(role);
+  if(role&&ROLE_BRIEFS[role]) html+='<p class="role-brief">'+ROLE_BRIEFS[role]+'</p>';
+  if(role==='police'&&v.investigation){
+    const list=normalizeServerHistory(v.investigationHistory);
+    const history=list&&list.length?list:invHistory;
+    const latest=(history&&history.length)?history[history.length-1].text:String(v.investigation);
+    html+='<p class="notice inv">🔎 최근 조사: '+esc(latest)+'</p>';
+    if(history&&history.length>1){
+      html+='<details class="inv-history"><summary>조사 이력 '+history.length+'건</summary><ul>'+history.slice().reverse().map(h=>'<li>'+esc((h.round?''+h.round+'번째 밤 · ':'')+(h.short||h.text))+'</li>').join('')+'</ul></details>';
+    }else if(history&&history.length===1){
+      html+='<p class="muted" style="margin:4px 0 0">조사 이력: '+esc(history[0].short||history[0].text)+'</p>';
+    }
+  }
+  if(role==='mafia'&&v.mafiaNote){
+    html+='<p class="notice mafia-note">🔪 '+esc(v.mafiaNote)+'</p>';
+  }
+  const shown=fallback||v.lastEvent;
+  if(shown) html+='<p class="notice">'+esc(shown)+'</p>';
+  if(!v.alive&&v.phase!=='finished') html+='<p class="notice">탈락했습니다. 투표할 수 없어요. (관전 중)</p>';
+  box.innerHTML=html;
+}
+function renderPlayers(v){
+  const ps=v.players||[];
+  const aliveCount=ps.filter(p=>p.alive).length;
+  const canKick=mode==='online'&&v.host&&hasFeature('kick')&&v.phase!=='finished'&&v.phase!=='lobby';
+  let html='<h2>참가자 '+ps.length+'명 (생존 '+aliveCount+'명)</h2>';
+  html+=ps.map(x=>{
+    const tags=[];
+    tags.push(x.alive?'참가 중':'탈락');
+    if(v.phase==='day'&&x.alive&&x.voted) tags.push('투표함');
+    if(v.phase==='night'&&x.alive&&x.voted) tags.push('행동 완료');
+    if(v.phase==='finished'&&x.role) tags.push(roleLabel(x.role));
+    const me=(x.id===v.myId)?' (나'+(v.host?' · 방장':'')+')':'';
+    const kick=(canKick&&x.id!==v.myId)?'<button class="btn small danger" aria-label="'+esc(x.name)+' 추방" onclick="kickPlayer(\''+x.id+'\')">✕</button>':'';
+    return '<div class="person"><span class="who"><span>'+esc(x.name)+me+'</span></span><span class="who"><span>'+tags.join(' · ')+'</span>'+kick+'</span></div>';
+  }).join('');
+  $('players').innerHTML=html;
+}
+function renderChoices(v){
+  const phase=v.phase, role=v.role;
+  const eligible=(phase==='day'&&v.alive)||(phase==='night'&&v.alive&&['mafia','police','doctor'].includes(role));
+  if(!eligible){ $('choices').innerHTML=''; return; }
+  const title=phase==='night'?({mafia:'밤: 제거할 사람',police:'밤: 조사할 사람',doctor:'밤: 보호할 사람'}[role]):'낮: 마피아로 의심되는 사람';
+  const targets=(v.players||[]).filter(x=>x.alive&&(x.id!==v.myId||(phase==='night'&&role==='doctor')));
+  let html='<h2>'+title+' 선택</h2>';
+  if(phase==='night'&&role==='doctor') html+='<p class="muted" style="margin-top:-6px">자기 자신도 보호할 수 있어요.</p>';
+  if(phase==='night'&&role==='mafia'&&targets.filter(x=>x.id!==v.myId).length>=1) html+='<p class="muted" style="margin-top:-6px">마피아가 여러 명이면 과반이 같은 대상을 지목해야 제거돼요.</p>';
+  if(v.voted) html+='<p class="notice">선택 완료! 다른 사람의 선택을 기다려요. (다시 선택하면 변경됩니다.)</p>';
+  html+=targets.map(x=>'<button class="btn vote" onclick="pick(\''+x.id+'\')">'+esc(x.name)+' 선택</button>').join('');
+  $('choices').innerHTML=html;
+}
+function renderActions(v){
+  const phase=v.phase;
+  const el=$('actions');
+  if(phase==='lobby'){
+    if(mode==='online'&&v.host){
+      el.innerHTML='<button class="btn primary" id="startBtn" onclick="startGame()">🎭 게임 시작</button><p id="startWarn" class="inline-warn hidden"></p>';
+      updateStartState();
+    }else if(mode==='online'){
+      el.innerHTML='<p class="notice">방장이 시작하면 내 역할이 표시됩니다. (현재 '+(v.players||[]).length+'명 참가)</p>';
+    }else{
+      el.innerHTML='';
+    }
+    return;
+  }
+  if(phase==='finished'){
+    const banner='<div class="notice winner-banner"><strong>'+(v.winner==='mafia'?'🔪 마피아 승리!':'🕊️ 시민 승리!')+'</strong></div>';
+    if(mode==='practice'){
+      el.innerHTML=banner+'<div class="actions"><button class="btn primary" onclick="restartPractice()">🔁 한 판 더</button><button class="btn" onclick="exitPractice()">🏠 연습 끝내기</button></div>';
+    }else if(v.host&&hasFeature('reset')){
+      el.innerHTML=banner+'<div class="actions"><button class="btn primary" onclick="doAction(\'reset\')">🔁 같은 방에서 한 판 더</button><a class="btn link" style="text-decoration:none;text-align:center" href="./mafia.html">새 방 만들기</a></div>';
+    }else{
+      el.innerHTML=banner+'<div class="actions"><a class="btn link" style="text-decoration:none;text-align:center" href="./mafia.html">새 방 만들기</a></div>'+(v.host?'<p class="muted">같은 방에서 다시 하려면 새 방을 만들고 초대 링크를 다시 보내 주세요. (업데이트된 서버에서는 여기에 \'한 판 더\' 버튼이 생겨요.)</p>':'<p class="muted">방장이 같은 방에서 \'한 판 더\'를 누르면 다시 시작해요.</p>');
+    }
+    return;
+  }
+  // night / day
+  if(mode==='practice'){
+    const user=practice&&practice.players.find(p=>p.isMe);
+    let h='';
+    if(phase==='night'&&user&&user.alive&&user.role==='citizen') h+='<button class="btn primary" onclick="practiceAdvance()">🌙 밤이 지나가길 기다리기</button>';
+    if(phase==='night'&&user&&!user.alive) h+='<button class="btn primary" onclick="practiceAdvance()">▶ 다음 낮 보기</button>';
+    if(phase==='day'&&user&&!user.alive) h+='<button class="btn primary" onclick="practiceAdvance()">▶ 투표 결과 보기</button>';
+    el.innerHTML=h;
+    return;
+  }
+  let h='';
+  if(v.host&&hasFeature('force')){
+    h+='<div class="host-tools"><button class="btn" onclick="hostForce()">⏭ 방장 강제 진행</button></div>';
+  }
+  el.innerHTML=h;
+}
+function render(){
+  if(!view) return;
+  const v=view, phase=v.phase;
+  const fallback=mode==='online'?fallbackEliminationNotice(v):'';
+  $('scorePromo').classList.toggle('hidden',phase==='night'||phase==='day');
+  const titles={lobby:'참가자를 기다리는 중',night:v.round+'번째 밤',day:v.round+'번째 낮',finished:'게임 종료'};
+  $('heading').textContent=titles[phase]||'마피아';
+  const hints={
+    lobby:'방장이 역할 인원을 설정하고 총 인원만큼 참가하면 시작할 수 있어요.',
+    night:'모두 눈을 감으세요. 마피아는 제거할 대상을, 경찰은 조사할 사람을, 의사는 보호할 사람을 선택합니다.',
+    day:'누가 마피아인지 서로 이야기한 뒤 각자 한 명에게 투표하세요.',
+    finished:'게임이 끝났습니다.'
+  };
+  $('hint').textContent=hints[phase]||'';
+  $('modeBadge').classList.toggle('hidden',mode!=='practice');
+  const showRoleSettings=mode==='online'&&phase==='lobby'&&!!v.host;
+  $('roleSettings').classList.toggle('hidden',!showRoleSettings);
+  if(v.roleCounts&&!roleDraftChanged) draftRoles={...v.roleCounts};
+  if(showRoleSettings) renderRoles();
+  renderQr();
+  renderTimer();
+  renderRoleBox(v,fallback);
+  renderPlayers(v);
+  renderChoices(v);
+  renderActions(v);
+  $('syncNote').classList.toggle('hidden',mode!=='online');
+  // 스냅샷 갱신 (다음 상태 변경 감지용)
+  const alive=new Map();
+  (v.players||[]).forEach(p=>{ if(p.alive) alive.set(p.id,p.name); });
+  prevSnapshot={phase:v.phase,round:v.round,alive};
+}
+
+/* ===================== 동기화/초기화 ===================== */
+async function sync(){
+  if(mode!=='online'||!token||!room||busy||!view) return;
+  try{
+    const v=await api('state');
+    if(mode==='online') applyView(v,false);
+  }catch(e){ /* 일시적 오류는 다음 폴링에 재시도 */ }
+}
+async function init(){
+  const name=localStorage.getItem('mafia-name');
+  if(name&&$('nickname')) $('nickname').value=name;
+  if(room){
+    const saved=localStorage.getItem(storageKey());
+    if(saved){
+      token=saved; busy=true;
+      try{
+        const v=await api('state');
+        view=v; mode='online'; invHistory=loadInv();
+        $('entry').classList.add('hidden'); $('game').classList.remove('hidden');
+        render();
+      }catch(e){
+        token=null;
+        $('joinFields').classList.remove('hidden'); $('roomCode').value=room;
+      }finally{ busy=false; }
+    }else{
+      $('joinFields').classList.remove('hidden'); $('roomCode').value=room;
+    }
+  }
+  window.addEventListener('load',onQrLibLoad);
+  setInterval(sync,3000);
+}
+function onQrLibLoad(){ if(typeof mode!=='undefined'&&mode==='online'&&view&&view.phase==='lobby') renderQr(); }
+if(typeof window!=='undefined'&&window.document&&document.getElementById('entry')) init();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" onload="onQrLibLoad()"></script>
+</body>
+</html>
