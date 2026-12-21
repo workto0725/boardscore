@@ -919,7 +919,10 @@ async function sync(){
   if(mode!=='online'||!token||!room||busy||!view) return;
   try{
     const v=await api('state');
-    if(mode==='online') applyView(v,false);
+    if(mode!=='online') return;
+    // 내용이 그대로면 화면을 다시 그리지 않아요 (버튼 깜빡임/탭 방해 방지)
+    if(view&&JSON.stringify(v)===JSON.stringify(view)) return;
+    applyView(v,false);
   }catch(e){ /* 일시적 오류는 다음 폴링에 재시도 */ }
 }
 async function init(){
