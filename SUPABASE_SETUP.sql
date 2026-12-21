@@ -630,3 +630,6 @@ revoke all on function public.mafia_action(uuid, uuid, text, text, uuid) from pu
 revoke all on function public.mafia_config(uuid, uuid, jsonb) from public;
 grant execute on function public.mafia_action(uuid, uuid, text, text, uuid) to anon, authenticated;
 grant execute on function public.mafia_config(uuid, uuid, jsonb) to anon, authenticated;
+
+-- PostgREST 스키마 캐시를 바로 새로고침
+notify pgrst, 'reload schema';
