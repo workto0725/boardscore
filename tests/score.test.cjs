@@ -60,3 +60,15 @@ return {preserved,removed,restored,sorted};
 })()`,diceCtx);
 for(const [name,passed] of Object.entries(diceCheck))assert.ok(passed,'Dice check failed: '+name);
 console.log('Dice regression checks passed',diceCheck);
+
+const pgChecks=vm.runInContext(`(()=>{
+ gameId='powergrid';
+ const a={values:{connected:17,capacity:15,cash:99,plant:25}}, b={values:{connected:16,capacity:19,cash:18,plant:50}}, c={values:{connected:17,capacity:16,cash:45,plant:44}};
+ return {limited:score(a),excess:score(b),cashTie:pgCompare(b,c)>0,cityFirst:pgCompare(a,b)>0,privateTie:pgCompare(b,c,false)===0,order:pgOrder(a,b)<0&&pgOrder(a,c)>0,zero:pgIncome(0),six:pgIncome(6),twenty:pgIncome(21),target2:pgTarget(2),target4:pgTarget(4),target6:pgTarget(6),complete:pgComplete(c),incomplete:pgComplete({values:{connected:17,capacity:16}})};
+})()`,ctx);
+assert.equal(pgChecks.limited,15);assert.equal(pgChecks.excess,16);
+assert.equal(pgChecks.zero,10);assert.equal(pgChecks.six,73);assert.equal(pgChecks.twenty,150);
+assert.equal(pgChecks.target2,18);assert.equal(pgChecks.target4,17);assert.equal(pgChecks.target6,14);
+for(const key of ['cashTie','cityFirst','privateTie','order','complete'])assert.equal(pgChecks[key],true,key);
+assert.equal(pgChecks.incomplete,false);
+console.log('Power Grid scoring checks passed',pgChecks);
