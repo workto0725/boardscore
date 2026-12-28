@@ -166,7 +166,7 @@ details.inv-history ul{margin:6px 0 0;padding-left:18px;line-height:1.7}
       <li><strong>🔪 마피아</strong>: 밤마다 제거할 대상 1명을 지목합니다. 여러 명이면 과반이 같은 대상을 지목해야 제거돼요. 지목이 갈리면 아무도 제거되지 않고 마피아에게만 안내가 보여요.</li>
       <li><strong>🕵️ 경찰</strong>: 밤마다 1명을 조사해 마피아인지 아닌지 확인합니다. 결과는 조사 이력에 쌓여요.</li>
       <li><strong>🩺 의사</strong>: 밤마다 1명을 보호합니다. <strong>자기 자신도 보호할 수 있어요.</strong> 마피아가 지목한 사람을 보호하면 그 밤엔 아무도 탈락하지 않아요.</li>
-      <li><strong>🕊️ 시민</strong>: 능력은 없어요. 낮에 대화로 마피아를 찾아내고 투표합니다.</li>
+      <li><strong>🕊️ 시민</strong>: 밤에는 수상한 사람을 지목해요. 지목은 결과에 영향을 주지 않지만, 다른 역할과 똑같이 선택 화면이 떠서 티가 나지 않아요. 낮에 대화로 마피아를 찾아내고 투표합니다.</li>
       <li><strong>진행</strong>: 밤에 마피아·경찰·의사가 모두 행동하면 밤이 끝나고 낮이 됩니다. 낮에 <strong>살아 있는 사람 모두가 투표하면</strong> 결과가 발표돼요.</li>
       <li><strong>투표</strong>: 최다 득표 1명이 탈락합니다. <strong>동점이면 아무도 탈락하지 않고</strong> 바로 다음 밤으로 넘어가요. 자기 자신에게는 투표할 수 없어요.</li>
       <li><strong>승리</strong>: 마피아를 모두 탈락시키면 <strong>시민 승리</strong>, 마피아 수가 남은 비마피아 수 이상이 되면 <strong>마피아 승리</strong>입니다.</li>
@@ -200,7 +200,7 @@ const SB='https://peejfdyoteapxqeoopym.supabase.co';
 const SB_KEY='sb_publishable_1grOApiItDSaer3ExIhLzA_3e0KAEzU';
 const ROLE_KEYS=['mafia','police','doctor','citizen'];
 const ROLE_LABELS={citizen:'🕊️ 시민',mafia:'🔪 마피아',police:'🕵️ 경찰',doctor:'🩺 의사'};
-const ROLE_BRIEFS={mafia:'밤마다 제거할 대상을 지목하세요. 여러 명이면 과반이 같은 대상을 지목해야 해요.',citizen:'특별한 능력은 없어요. 낮에 토론하고 투표로 마피아를 찾아내세요.',police:'밤마다 한 명을 조사해 마피아인지 확인하세요. 결과는 조사 이력에 남아요.',doctor:'밤마다 한 명을 보호하세요. 자기 자신도 보호할 수 있어요.'};
+const ROLE_BRIEFS={mafia:'밤마다 제거할 대상을 지목하세요. 여러 명이면 과반이 같은 대상을 지목해야 해요.',citizen:'밤에는 수상한 사람을 지목하세요. 지목은 결과에 영향을 주지 않아요. 낮에 토론하고 투표로 마피아를 찾아내세요.',police:'밤마다 한 명을 조사해 마피아인지 확인하세요. 결과는 조사 이력에 남아요.',doctor:'밤마다 한 명을 보호하세요. 자기 자신도 보호할 수 있어요.'};
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const $=id=>document.getElementById(id);
@@ -549,7 +549,7 @@ function offlineNightAction(g,targetId){
   const t=g.players.find(p=>p.id===targetId&&p.alive);
   if(actor.role==='citizen'){
     // 시민: 겉보기에는 다른 역할과 같은 선택 화면이지만 실제로는 아무 일도 일어나지 않아요.
-    if(t&&t.id!==actor.id) g.nightFeedback='확인 완료';
+    if(t&&t.id!==actor.id) g.nightFeedback='🕊️ '+t.name+' 님을 지목했습니다.';
     return g;
   }
   if(!t) return g;
@@ -685,6 +685,7 @@ let room=new URLSearchParams(location.search).get('room');
 let token=null, view=null, busy=false;
 let draftRoles={citizen:3,mafia:1,police:1,doctor:1}, roleDraftChanged=false;
 let pendingInv=null;
+let citizenNightPick=null; // 시민 밤 지목(로컬 전용, 서버 전송 없음)
 let invHistory=[];
 let prevSnapshot=null;
 let stickyNotice=null;
@@ -896,7 +897,7 @@ function applyView(v,fromAction){
   if(mode!=='online') return;
   const before=view;
   view=v;
-  if(v.phase==='lobby'&&(!before||before.phase!=='lobby'||v.round===0)){ invHistory=[]; saveInv(); pendingInv=null; }
+  if(v.phase==='lobby'&&(!before||before.phase!=='lobby'||v.round===0)){ invHistory=[]; saveInv(); pendingInv=null; citizenNightPick=null; }
   if(v.role==='police'&&v.investigation) recordInvestigation(v,pendingInv);
   if(pendingInv&&v.round!==pendingInv.round) pendingInv=null;
   if(Array.isArray(v.investigationHistory)&&v.role==='police'){ const list=normalizeServerHistory(v.investigationHistory); if(list){ invHistory=list; saveInv(); } }
@@ -920,6 +921,11 @@ async function doAction(action,target,targetName){
 function pick(id){
   if(busy) return;
   if(mode==='practice'){ practicePick(id); return; }
+  if(view&&view.phase==='night'&&view.role==='citizen'){
+    citizenNightPick={round:view.round,id:id};
+    render();
+    return;
+  }
   const target=(view&&view.players||[]).find(p=>p.id===id);
   doAction('vote',id,target?target.name:'');
 }
@@ -971,7 +977,7 @@ function practicePick(targetId){
   const g=practice;
   const user=g.players.find(p=>p.isMe);
   if(!user) return;
-  if(g.phase==='night'&&user.role==='citizen') return;
+  if(g.phase==='night'&&user.role==='citizen'){ practiceAutoAdvance(g,Math.random); view=practiceViewOf(g); render(); return; }
   practiceUserPick(g,targetId,Math.random);
   view=practiceViewOf(g);
   render();
@@ -1163,7 +1169,6 @@ function renderOffNight(){
     // 시민: 옆에서 봐도 다른 역할과 구분되지 않게 같은 선택 화면을 보여 주고, 실제로는 아무 일도 일어나지 않아요.
     html+='<h2>🌙 밤: 대상 선택</h2>';
     html+=alive.filter(p=>p.id!==cur.id).map(p=>'<button class="btn vote" onclick="offlineNightActionUI(\''+p.id+'\')">'+esc(p.name)+' 선택</button>').join('');
-    html+='<div class="actions" style="margin-top:10px"><button class="btn" onclick="offlineNightNextUI()">🙈 아무 일 없이 넘어갑니다</button></div>';
   }else if(role==='mafia'){
     const mates=alive.filter(p=>p.role==='mafia'&&p.id!==cur.id);
     const prev=mates.filter(m=>g.nightActions[m.id]).map(m=>{ const t=g.players.find(x=>x.id===g.nightActions[m.id]); return t?t.name:'?'; });
@@ -1477,7 +1482,6 @@ function renderPlayers(v){
     const tags=[];
     tags.push(x.alive?'참가 중':'탈락');
     if(v.phase==='day'&&x.alive&&x.voted) tags.push('투표함');
-    if(v.phase==='night'&&x.alive&&x.voted) tags.push('행동 완료');
     if(v.phase==='finished'&&x.role) tags.push(roleLabel(x.role));
     const me=(x.id===v.myId)?' (나'+(v.host?' · 방장':'')+')':'';
     const kick=(canKick&&x.id!==v.myId)?'<button class="btn small danger" aria-label="'+esc(x.name)+' 추방" onclick="kickPlayer(\''+x.id+'\')">✕</button>':'';
@@ -1487,14 +1491,15 @@ function renderPlayers(v){
 }
 function renderChoices(v){
   const phase=v.phase, role=v.role;
-  const eligible=(phase==='day'&&v.alive)||(phase==='night'&&v.alive&&['mafia','police','doctor'].includes(role));
+  const eligible=(phase==='day'&&v.alive)||(phase==='night'&&v.alive&&['mafia','police','doctor','citizen'].includes(role));
   if(!eligible){ $('choices').innerHTML=''; return; }
-  const title=phase==='night'?({mafia:'밤: 제거할 사람',police:'밤: 조사할 사람',doctor:'밤: 보호할 사람'}[role]):'낮: 마피아로 의심되는 사람';
+  const title=phase==='night'?({mafia:'밤: 제거할 사람',police:'밤: 조사할 사람',doctor:'밤: 보호할 사람',citizen:'밤: 수상한 사람'}[role]):'낮: 마피아로 의심되는 사람';
   const targets=(v.players||[]).filter(x=>x.alive&&(x.id!==v.myId||(phase==='night'&&role==='doctor')));
   let html='<h2>'+title+' 선택</h2>';
   if(phase==='night'&&role==='doctor') html+='<p class="muted" style="margin-top:-6px">자기 자신도 보호할 수 있어요.</p>';
   if(phase==='night'&&role==='mafia'&&targets.filter(x=>x.id!==v.myId).length>=1) html+='<p class="muted" style="margin-top:-6px">마피아가 여러 명이면 과반이 같은 대상을 지목해야 제거돼요.</p>';
-  if(v.voted) html+='<p class="notice">선택 완료! 다른 사람의 선택을 기다려요. (다시 선택하면 변경됩니다.)</p>';
+  const picked=phase==='night'&&role==='citizen'?(citizenNightPick&&citizenNightPick.round===v.round):v.voted;
+  if(picked) html+='<p class="notice">선택 완료! 다른 사람의 선택을 기다려요. (다시 선택하면 변경됩니다.)</p>';
   html+=targets.map(x=>'<button class="btn vote" onclick="pick(\''+x.id+'\')">'+esc(x.name)+' 선택</button>').join('');
   $('choices').innerHTML=html;
 }
@@ -1527,7 +1532,6 @@ function renderActions(v){
   if(mode==='practice'){
     const user=practice&&practice.players.find(p=>p.isMe);
     let h='';
-    if(phase==='night'&&user&&user.alive&&user.role==='citizen') h+='<button class="btn primary" onclick="practiceAdvance()">🌙 밤이 지나가길 기다리기</button>';
     if(phase==='night'&&user&&!user.alive) h+='<button class="btn primary" onclick="practiceAdvance()">▶ 다음 낮 보기</button>';
     if(phase==='day'&&user&&!user.alive) h+='<button class="btn primary" onclick="practiceAdvance()">▶ 투표 결과 보기</button>';
     el.innerHTML=h;
