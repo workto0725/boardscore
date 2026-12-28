@@ -72,3 +72,25 @@ assert.equal(pgChecks.target2,18);assert.equal(pgChecks.target4,17);assert.equal
 for(const key of ['cashTie','cityFirst','privateTie','order','complete'])assert.equal(pgChecks[key],true,key);
 assert.equal(pgChecks.incomplete,false);
 console.log('Power Grid scoring checks passed',pgChecks);
+
+const antidoteSource=source.slice(source.indexOf('function antidoteOptions()'),source.indexOf('function inputField(i,f)'));
+vm.runInContext(antidoteSource,ctx);
+const antidoteChecks=vm.runInContext(`(()=>{
+ gameId='antidote';
+ const a={name:'A',values:{round1:5,round2:-3,round3:-1}};
+ const b={name:'B',values:{round1:-2,round2:1,round3:2}};
+ players=[a,b]; const ready=antidoteReady();
+ const items=players.map(p=>({p,s:score(p)})).sort((x,y)=>y.s-x.s);
+ const ranks=items.map((x,i)=>antidoteRank(items,i)).join(',');
+ delete a.values.round3;
+ return {totalA:items[0].s,totalB:items[1].s,ranks,ready,partial:score(a),incomplete:antidoteReady(),special:antidoteOptions().some(([v,label])=>v===-1&&label.includes('주사기')),limit:antidoteOptions().length};
+})()`,ctx);
+assert.equal(antidoteChecks.totalA,1);
+assert.equal(antidoteChecks.totalB,1);
+assert.equal(antidoteChecks.ranks,'1,1');
+assert.equal(antidoteChecks.ready,true);
+assert.equal(antidoteChecks.partial,2);
+assert.equal(antidoteChecks.incomplete,false);
+assert.equal(antidoteChecks.special,true);
+assert.equal(antidoteChecks.limit,14);
+console.log('Antidote scoring checks passed',antidoteChecks);
