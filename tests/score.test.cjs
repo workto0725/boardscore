@@ -94,3 +94,28 @@ assert.equal(antidoteChecks.incomplete,false);
 assert.equal(antidoteChecks.special,true);
 assert.equal(antidoteChecks.limit,14);
 console.log('Antidote scoring checks passed',antidoteChecks);
+
+const noteSource=source.slice(source.indexOf('const antNoteTypes='),source.indexOf('function antidoteOptions()'));
+const privateStore=new Map();
+const noteCtx={console,onlineRoom:null,localStorage:{getItem:k=>privateStore.get(k)||null,setItem:(k,v)=>privateStore.set(k,v)},document:{getElementById:()=>null},toast:()=>{},confirm:()=>true,readSmallStore:(k,fallback)=>{try{return JSON.parse(privateStore.get(k))??fallback}catch{return fallback}}};
+vm.createContext(noteCtx);vm.runInContext(noteSource,noteCtx);
+const noteChecks=vm.runInContext(`(()=>{
+ antNoteRecord('red-3');antNoteRecord('S');antNoteRecord('S');antNoteRecord('red-3');
+ const start=antNoteReplay(antNoteLoad().logs[1]);
+ antNoteSetMode('give');antNoteTarget='B';antNoteRecord('red-3');
+ antNoteSetMode('receive');antNoteRecord('purple-2');
+ antNoteSetMode('use');antNoteRecord('S');
+ antNoteSetMode('seen');antNoteRecord('lime-X');
+ const after=antNoteReplay(antNoteLoad().logs[1]);
+ const history=antNoteLoad().logs[1];
+ const target=history.find(e=>e.action==='give').target;
+ antNoteSetRound(2);const round2=antNoteLoad().logs[2].length;
+ antNoteSetRound(1);antNoteUndo();const undone=antNoteReplay(antNoteLoad().logs[1]);
+ onlineRoom='B';const separate=antNoteLoad().logs[1].length;
+ onlineRoom=null;const restored=antNoteReplay(antNoteLoad().logs[1]);
+ return {startRed:start.hand['red-3'],startS:start.hand.S,afterRed:after.hand['red-3'],afterPurple:after.hand['purple-2'],afterS:after.hand.S,excluded:after.excluded.has('lime'),seenIsNotHeld:!after.hand['lime-X'],target,round2,undo:!undone.excluded.has('lime'),roomSeparate:separate,restored:restored.hand['purple-2']};
+})()`,noteCtx);
+assert.deepEqual(JSON.parse(JSON.stringify(noteChecks)),{startRed:1,startS:2,afterRed:0,afterPurple:1,afterS:1,excluded:true,seenIsNotHeld:true,target:'B',round2:0,undo:true,roomSeparate:0,restored:1});
+assert.ok(privateStore.has('boardscore-antidote-private-v1:local'));
+assert.ok(!source.slice(source.indexOf('function onlineState()'),source.indexOf('function onlineState()')+190).includes('antNote'),'private notes must not be in shared room state');
+console.log('Antidote private note checks passed',noteChecks);
