@@ -229,8 +229,34 @@ header>div:first-child{min-width:0}
 #timerButton.timer-running{border-color:#eac870;color:#ffd37a}
 @media(max-width:550px){.timer-display{font-size:54px}}
  .antidote-field{display:grid;grid-template-columns:minmax(75px,1fr) minmax(145px,2fr);gap:8px}.antidote-field .num{width:100%;max-width:none;min-width:0;min-height:44px;text-align:left} 
+
+#antNotePanel{scroll-margin-top:90px}
+.antnote-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.antnote-toolbar select{max-width:100%;min-height:42px;background:#17312d;color:#f1fff9;border:1px solid #527469;border-radius:9px;padding:8px}
+.antnote-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;margin:10px 0}
+.antnote-modes button{min-height:44px;padding:8px 5px;font-size:13px}
+.antnote-modes button[aria-pressed="true"]{background:#6be1bd;color:#122f28;border-color:#6be1bd;font-weight:900}
+.antnote-summary{background:#102725;border:1px solid #3b6257;border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+.antnote-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.antnote-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #587267;border-radius:9px;background:#203c35;color:#effcf6;font-size:13px;font-weight:700}
+.antnote-dot{width:11px;height:11px;flex:none;border-radius:50%;background:var(--ant-color);border:1px solid #ffffff77}
+.antnote-grid-wrap{overflow-x:auto;max-width:100%;border:1px solid #4a665e;border-radius:10px;margin:12px 0;overscroll-behavior-x:contain}
+.antnote-table{border-collapse:separate;border-spacing:0;width:100%;min-width:435px;font-size:12px}
+.antnote-table th,.antnote-table td{text-align:center;padding:4px 2px;border-bottom:1px solid #34514b}
+.antnote-table th:first-child{position:sticky;left:0;z-index:1;min-width:74px;background:#17302c;text-align:left;padding:6px;font-size:12px}
+.antnote-table td button{min-width:40px;min-height:44px;width:100%;padding:3px 1px;border-radius:8px;border:1px solid #425d56;background:#203b35;color:#fff;text-align:center;font-size:15px;font-weight:800;display:grid;place-content:center;line-height:1.05}
+.antnote-table td button small{display:block;font-size:10px;font-weight:600;margin-top:3px}
+.antnote-table td button.ant-held{background:#166e56;border-color:#89edc7}
+.antnote-table td button.ant-out{background:#513b37;border-color:#a87d6c}
+.antnote-table td button.ant-seen{background:#344966;border-color:#90afd6}
+.antnote-table .ant-excluded{text-decoration:line-through;color:#ffb7a5}
+.antnote-log{max-height:290px;overflow:auto;padding:0;margin:8px 0;list-style:none}
+.antnote-log li{display:flex;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid #35534c;overflow-wrap:anywhere}
+.antnote-log li span{color:#b8d4c9;font-size:12px}
+@media print{#antNotePanel,#antNoteBtn{display:none!important}}
 </style></head><body><header><div><div class="brand">🎲 보드게임 <span>점수판+</span></div><div class="sub">한 화면에 모이는 자동 점수판 · 44종 · v2.7</div></div><div class="header-tools"><button class="btn small" type="button" onclick="showHome()">🏠 홈</button><button id="newGameButton" class="btn small danger hidden" type="button" onclick="resetGame()">새 게임</button><button class="btn small" onclick="safeRefresh()" aria-label="새로고침">새로고침</button><button class="btn small" onclick="openDice()" aria-label="주사위 굴리기">🎲 주사위</button><button id="timerButton" class="btn small" type="button" onclick="openTimer()" aria-label="타이머 열기">⏱ 타이머</button></div></header><input type="file" id="backupFile" accept="application/json,.json" hidden onchange="restoreBackup(event)"><main class="wrap"><div id="chooser"><div class="intro"><h1>어떤 게임을 하시나요?</h1><p>게임을 고르고 점수를 기록하세요.<br><strong style="color:#75eac4">QR로 친구들이 같은 게임방에 접속하면 각자 점수를 입력하고 모두의 점수와 순위를 함께 볼 수 있어요.</strong></p></div><section class="panel howto" aria-label="처음 사용하는 방법"><div class="top"><h2 class="sectiontitle" style="margin:0">시작 방법 · 딱 3단계</h2><button class="btn small" onclick="toggleFirstGuide()">사용 방법 접기/보기</button></div><div id="firstGuide" class="guide-steps"><div><b>① 게임 선택</b><span>아래 목록에서 게임을 누르세요.</span></div><div><b>② 함께할 사람 추가</b><span>플레이어 이름을 입력해요.</span></div><div><b>③ 점수 입력</b><span>점수를 넣으면 합계와 순위가 자동 계산돼요.</span></div></div><p class="helper" style="margin-bottom:0">※ 혼자 사용할 때는 공동 게임방 없이도 점수를 계산할 수 있어요. 공유 점수는 연결 상태에 따라 잠시 늦게 반영될 수 있어요.</p></section><details class="panel"><summary style="cursor:pointer;font-weight:800">📱 친구에게 앱 공유하기 · QR 보기</summary><div style="text-align:center;margin-top:12px"><img alt="보드게임 점수판+ 앱 접속 QR" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Fworkto0725.github.io%2Fboardscore%2F" style="width:220px;max-width:90%;background:white;padding:8px;border-radius:12px"><p class="helper">앱 주소를 공유하는 QR입니다. 공동 게임방 QR은 게임을 선택한 뒤 만들 수 있어요.</p></div></details><div class="panel"><h2 class="sectiontitle">게임 찾기 <span class="pill">44종</span></h2><input class="search" id="search" placeholder="🔎 보드게임 검색" oninput="renderGames()"><div class="favorite-filter"><label><input type="checkbox" id="favoritesOnly" onchange="renderGames()"> ★ 즐겨찾기만 보기</label><span id="favoriteCount" class="muted">0개 즐겨찾기</span></div><div style="height:13px"></div><a href="mafia.html" class="mafia-wide-game"><span><strong>🎭 마피아게임</strong><small>사회자 없이 QR 입장 · 각자 비밀 역할 · 자동 진행</small></span><span class="mafia-go">시작하기 →</span></a><div class="games" id="games"></div></div></div><div id="session" class="hidden"><button type="button" id="roomConnectionBanner" class="room-connection-banner hidden" onclick="openRoomStatus()" aria-live="polite"></button><div class="quickactions">
 <button class="btn primary" onclick="document.getElementById('scoreInput').scrollIntoView({behavior:'smooth',block:'start'})">점수 입력</button>
+<button class="btn hidden" id="antNoteBtn" type="button" aria-controls="antNotePanel" aria-expanded="false" onclick="toggleAntNote()">🔒 개인 카드 기록</button>
 
 <button class="btn" onclick="addPlayer()">＋ 플레이어 추가</button>
 <button class="btn" onclick="openBoard()">📺 점수판 전체화면</button>
@@ -257,7 +283,7 @@ header>div:first-child{min-width:0}
 <p class="helper">초대 링크가 있으면 누구나 점수를 편집할 수 있어요. 함께 플레이하는 사람에게만 공유하세요.</p>
 </details>
 </div></section><section class="panel" id="gamePhotoCard"><div class="top"><div><h1 id="gametitle" style="margin:3px 0 5px"></h1><a id="gameVideoButton" class="btn small hidden" target="_blank" rel="noopener noreferrer">▶ 게임방법 영상</a><div id="gameRoomName" class="hidden" style="font-size:15px;font-weight:800;color:#85efc2;margin:4px 0 9px"></div><div class="muted hidden" id="gamekind"></div></div><div class="room-header-actions"><div class="room-main-actions"><div id="roomHeaderTools" class="room-header-tools hidden"><button id="renameRoomButton" class="btn small" type="button" aria-controls="renameRoomPanel" aria-expanded="false" onclick="toggleRoomRename()">방 관리</button><button class="btn small" type="button" id="roomPhotoButton" aria-controls="photoChoice" aria-expanded="false" onclick="togglePhotoChoice()">사진</button></div><button id="roomCreateButton" class="btn primary" type="button" aria-controls="onlinePanel" aria-expanded="false" onclick="toggleOnline()">+ 방 만들기</button><button class="btn small danger hidden" id="deleteOwnedRoomButton" onclick="deleteOwnedRoom()">방 삭제</button></div></div><span id="saveflag" class="pill" style="display:none">자동 저장됨</span></div><p id="roomFirstStep" class="room-first-step">함께 점수를 기록하려면 <strong>먼저 방을 만드세요.</strong></p><input id="roomPhotoCamera" type="file" accept="image/*" capture="environment" hidden onchange="uploadRoomPhoto(this)"><input id="roomPhotoGallery" type="file" accept="image/*" hidden onchange="uploadRoomPhoto(this)"><div id="photoChoice" class="hidden photo-choice room-edit-panel"><div class="photo-choice-head"><b>방 사진</b><button class="photo-choice-close" type="button" onclick="togglePhotoChoice(false)" aria-label="사진 메뉴 닫기">×</button></div><div class="bar"><button class="btn small" type="button" onclick="chooseRoomPhoto('camera')">사진찍기</button><button class="btn small" type="button" onclick="chooseRoomPhoto('gallery')">사진선택</button><button class="btn small" type="button" onclick="togglePhotoChoice(false);shareRoomSnapshot()">사진 공유</button></div></div><div id="renameRoomPanel" class="hidden room-edit-panel"><label for="renameRoomInput">방 이름</label><div class="bar"><input id="renameRoomInput" class="search" maxlength="30" placeholder="방 이름 입력"><button class="btn small primary" type="button" onclick="saveRoomName()">저장</button><button class="btn small" type="button" onclick="toggleRoomRename(false)">취소</button></div><div class="room-membership-actions"><button class="btn" onclick="leaveOnline()">방 나가기</button>
-</div></div></section><section class="panel"><div class="top"><h2 class="sectiontitle">🏆 전체 점수판</h2><button class="btn small score-reset" type="button" onclick="resetScores()">점수 리셋</button></div><div class="leader" id="leaders"></div></section><section id="history" class="panel hidden"><h2 class="sectiontitle">저장된 완료 기록</h2><div id="historylist"></div></section><section class="panel hidden" id="rulepanel"><div class="top"><h2 class="sectiontitle">⚙️ 오늘만 규칙 수정</h2><button class="btn small" onclick="toggleRules()">닫기</button></div><p class="tempnotice">공식 기본 규칙은 바뀌지 않아요. 이 게임을 하는 동안에만 적용되며, 새 게임을 시작하거나 앱을 다시 열면 사라집니다. 완료 기록에는 계산된 결과 점수만 저장됩니다.</p><div id="ruleeditor"></div><div class="bar" style="margin-top:12px"><button class="btn primary" onclick="saveRulePreset()">💾 현재 규칙 별도 저장</button><button class="btn danger" onclick="clearHouseRules()">기본 규칙으로 되돌리기</button></div><h3>내가 저장한 규칙</h3><p class="helper">규칙을 저장해도 자동 적용되지 않습니다. 다음 게임에서 목록에서 선택한 경우에만 적용돼요. 기본 규칙은 항상 그대로 유지됩니다. 저장한 사용자 규칙은 이 브라우저에만 보관됩니다.</p><div id="presetList" class="presets"></div></section><section id="feedbackPanel" class="panel hidden"><div class="top"><h2 class="sectiontitle">🚩 계산 오류 신고 · 수정 의견</h2><button class="btn small" onclick="toggleFeedback()">닫기</button></div><p class="helper">작성한 내용은 이 기기에 임시 보관됩니다. 개발자에게 자동 전송되지는 않아요. 「내용 복사」로 메시지를 보내거나 「신고 파일 저장」로 전달할 수 있습니다.</p><label>유형 <select id="feedbackType"><option value="계산 오류">계산 오류</option><option value="규칙 수정 제안">규칙 수정 제안</option><option value="기능 제안">기능 제안</option><option value="기타">기타</option></select></label><p><label>상세 내용<textarea id="feedbackText" class="feedbackarea" maxlength="3000" placeholder="어떤 점수가 어떻게 잘못 계산되었나요? 올바른 계산 규칙과 예시를 적어주세요."></textarea></label></p><div class="bar"><button class="btn primary" onclick="addFeedback()">신고 내용 보관</button><button class="btn" onclick="copyFeedback()">내용 복사</button><button class="btn" onclick="exportFeedback()">신고 파일 저장</button></div><h3>보관한 신고 · 의견</h3><div id="feedbackList"></div></section><section class="panel" id="scoreInput"><div class="top"><h2 class="sectiontitle">✏️ 점수 입력</h2></div><details class="score-help"><summary>점수 계산 방법</summary><div id="gamenote" class="note"></div></details><label id="roomScoreIdentity" class="room-score-identity hidden"><span id="roomScoreIdentityLabel">내 이름</span><select id="roomScorePlayer" onchange="selectRoomScorePlayer(this.value)"></select></label><div id="roundcontainer"></div><div class="gridinputs" id="forms"></div></section><div class="fixedbottom"><div><b id="bottomwinner">점수 입력 중</b><div class="muted" id="bottomsub">입력 완료 시 자동 저장</div></div><button class="btn primary" onclick="finishGame()">결과 저장 ✓</button></div></div><dialog id="roundResultDialog" aria-labelledby="roundResultTitle">
+</div></div></section><section class="panel"><div class="top"><h2 class="sectiontitle">🏆 전체 점수판</h2><button class="btn small score-reset" type="button" onclick="resetScores()">점수 리셋</button></div><div class="leader" id="leaders"></div></section><section id="antNotePanel" class="panel hidden" aria-label="개인 카드 기록"><div class="top"><h2 class="sectiontitle">🧪 내 카드 · 추리 기록</h2><button class="btn small" type="button" onclick="toggleAntNote(false)">숨기기 ✕</button></div><div id="antNoteBody"></div></section><section id="history" class="panel hidden"><h2 class="sectiontitle">저장된 완료 기록</h2><div id="historylist"></div></section><section class="panel hidden" id="rulepanel"><div class="top"><h2 class="sectiontitle">⚙️ 오늘만 규칙 수정</h2><button class="btn small" onclick="toggleRules()">닫기</button></div><p class="tempnotice">공식 기본 규칙은 바뀌지 않아요. 이 게임을 하는 동안에만 적용되며, 새 게임을 시작하거나 앱을 다시 열면 사라집니다. 완료 기록에는 계산된 결과 점수만 저장됩니다.</p><div id="ruleeditor"></div><div class="bar" style="margin-top:12px"><button class="btn primary" onclick="saveRulePreset()">💾 현재 규칙 별도 저장</button><button class="btn danger" onclick="clearHouseRules()">기본 규칙으로 되돌리기</button></div><h3>내가 저장한 규칙</h3><p class="helper">규칙을 저장해도 자동 적용되지 않습니다. 다음 게임에서 목록에서 선택한 경우에만 적용돼요. 기본 규칙은 항상 그대로 유지됩니다. 저장한 사용자 규칙은 이 브라우저에만 보관됩니다.</p><div id="presetList" class="presets"></div></section><section id="feedbackPanel" class="panel hidden"><div class="top"><h2 class="sectiontitle">🚩 계산 오류 신고 · 수정 의견</h2><button class="btn small" onclick="toggleFeedback()">닫기</button></div><p class="helper">작성한 내용은 이 기기에 임시 보관됩니다. 개발자에게 자동 전송되지는 않아요. 「내용 복사」로 메시지를 보내거나 「신고 파일 저장」로 전달할 수 있습니다.</p><label>유형 <select id="feedbackType"><option value="계산 오류">계산 오류</option><option value="규칙 수정 제안">규칙 수정 제안</option><option value="기능 제안">기능 제안</option><option value="기타">기타</option></select></label><p><label>상세 내용<textarea id="feedbackText" class="feedbackarea" maxlength="3000" placeholder="어떤 점수가 어떻게 잘못 계산되었나요? 올바른 계산 규칙과 예시를 적어주세요."></textarea></label></p><div class="bar"><button class="btn primary" onclick="addFeedback()">신고 내용 보관</button><button class="btn" onclick="copyFeedback()">내용 복사</button><button class="btn" onclick="exportFeedback()">신고 파일 저장</button></div><h3>보관한 신고 · 의견</h3><div id="feedbackList"></div></section><section class="panel" id="scoreInput"><div class="top"><h2 class="sectiontitle">✏️ 점수 입력</h2></div><details class="score-help"><summary>점수 계산 방법</summary><div id="gamenote" class="note"></div></details><label id="roomScoreIdentity" class="room-score-identity hidden"><span id="roomScoreIdentityLabel">내 이름</span><select id="roomScorePlayer" onchange="selectRoomScorePlayer(this.value)"></select></label><div id="roundcontainer"></div><div class="gridinputs" id="forms"></div></section><div class="fixedbottom"><div><b id="bottomwinner">점수 입력 중</b><div class="muted" id="bottomsub">입력 완료 시 자동 저장</div></div><button class="btn primary" onclick="finishGame()">결과 저장 ✓</button></div></div><dialog id="roundResultDialog" aria-labelledby="roundResultTitle">
   <h2 id="roundResultTitle"></h2>
   <ul id="roundResultScores"></ul>
   <form method="dialog"><button class="btn primary" autofocus>닫기</button></form>
@@ -466,8 +492,8 @@ function onDiceMotion(event){if(!diceMotionEnabled||diceAnimating||document.getE
 function safeRefresh(){if(gameId&&!document.getElementById('session').classList.contains('hidden')){sessionStorage.setItem('boardscore_last_view','game');localStorage.setItem('boardscore_last_view','game')}if(typeof onlineRoom!=='undefined'&&onlineRoom&&(onlineDirty||onlineSending)){toast('점수를 서버에 전송 중이에요. 잠시 후 다시 새로고침해 주세요');return}location.reload()}
 function keepGameInUrl(id){if(!id||!GAME[id])return;const url=new URL(location.href);url.searchParams.set('game',id);history.replaceState(history.state,'',url.pathname+url.search+url.hash)}
 function clearGameFromUrl(){const url=new URL(location.href);url.searchParams.delete('game');history.replaceState(history.state,'',url.pathname+url.search+url.hash)}
-function showHome(fromHistory=false){document.getElementById('newGameButton').classList.add('hidden');clearGameFromUrl();sessionStorage.setItem('boardscore_last_view','home');localStorage.setItem('boardscore_last_view','home');document.getElementById('chooser').classList.remove('hidden');document.getElementById('session').classList.add('hidden');if(appNavigationReady&&!fromHistory)history.replaceState({boardscore:'home'},'',location.href);window.scrollTo(0,0)}
-function closeGameOverlays(){const menu=document.querySelector('.moremenu');if(menu?.open){menu.open=false;return true}for(const id of ['onlinePanel','history','rulepanel','feedbackPanel']){const el=document.getElementById(id);if(el&&!el.classList.contains('hidden')){if(id==='onlinePanel')toggleOnline(false);else el.classList.add('hidden');return true}}return false}
+function showHome(fromHistory=false){hideAntNote();document.getElementById('newGameButton').classList.add('hidden');clearGameFromUrl();sessionStorage.setItem('boardscore_last_view','home');localStorage.setItem('boardscore_last_view','home');document.getElementById('chooser').classList.remove('hidden');document.getElementById('session').classList.add('hidden');if(appNavigationReady&&!fromHistory)history.replaceState({boardscore:'home'},'',location.href);window.scrollTo(0,0)}
+function closeGameOverlays(){if(!document.getElementById('antNotePanel').classList.contains('hidden')){hideAntNote();return true}const menu=document.querySelector('.moremenu');if(menu?.open){menu.open=false;return true}for(const id of ['onlinePanel','history','rulepanel','feedbackPanel']){const el=document.getElementById(id);if(el&&!el.classList.contains('hidden')){if(id==='onlinePanel')toggleOnline(false);else el.classList.add('hidden');return true}}return false}
 window.addEventListener('popstate',event=>{if(!appNavigationReady)return;if(!document.getElementById('timerOverlay').classList.contains('hidden')){closeTimer(true);return}if(!document.getElementById('diceOverlay').classList.contains('hidden')){closeDice(true);return}const requested=new URLSearchParams(location.search).get('game');if((event.state?.boardscore==='game'||(requested&&GAME[requested]))&&(gameId||requested)){if(requested&&GAME[requested])gameId=requested;renderSession()}else if(event.state?.boardscore==='home'){showHome(true)}else if(gameId&&GAME[gameId])renderSession();else showHome(true)});
 function initAppBackNavigation(){if(appNavigationReady)return;const viewingGame=!document.getElementById('session').classList.contains('hidden');history.replaceState({boardscore:viewingGame?'game':'home'},'',location.href);appNavigationReady=true}
 function choose(id){if(gameId!==id){snapshot();if(gameId)gameSessions[gameId]={players:structuredClone(players),rounds};gameId=id;const prev=gameSessions[id];players=prev?.players?.length?structuredClone(prev.players):initialPlayers(gameId);rounds=prev?.rounds||10}if(appNavigationReady&&history.state?.boardscore!=='game')history.pushState({boardscore:'game'},'',location.href);renderSession();persist();window.scrollTo(0,0)}
@@ -538,6 +564,107 @@ function confirmFormaggioScore(input){
   if(next)next.focus();
   else{input.blur();confirmPlayerScore(i,true)}
 }
+
+/* Private notes for physical play: never included in players, onlineState, score backup or shares. */
+const antNoteTypes=[
+ ['navy','진파랑','#315ba8'],['red','빨강','#cc5148'],['green','초록','#34955c'],['aqua','청록','#47bdb4'],
+ ['purple','보라','#9370cb'],['pink','분홍','#df62ac'],['lime','연두','#a7cc43'],['orange','주황','#eaa35b']
+];
+const antNoteActions=[['initial','보유 등록'],['discard','버림'],['use','사용'],['give','넘김'],['receive','받음'],['seen','카드 확인']];
+let antNoteScope='',antNoteData=null,antNoteMode='initial',antNoteTarget='';
+function antNoteKey(){return 'boardscore-antidote-private-v1:'+ (onlineRoom||'local')}
+function antNoteBlank(){return {round:1,logs:{1:[],2:[],3:[]}}}
+function antNoteLoad(){
+ const key=antNoteKey();
+ if(key!==antNoteScope||!antNoteData){
+  antNoteScope=key;antNoteMode='initial';antNoteTarget='';
+  const raw=readSmallStore(key,null), base=antNoteBlank();
+  if(raw&&[1,2,3].includes(raw.round))base.round=raw.round;
+  for(const r of [1,2,3])if(Array.isArray(raw?.logs?.[r]))base.logs[r]=raw.logs[r].filter(antNoteValid);
+  antNoteData=base;
+ }
+ return antNoteData;
+}
+function antNoteValid(e){return !!e&&antNoteActions.some(([a])=>a===e.action)&&typeof e.card==='string'&&(e.card==='S'||/^(navy|red|green|aqua|purple|pink|lime|orange)-(X|[1-7])$/.test(e.card))&&(e.target==null||typeof e.target==='string')}
+function antNoteSave(){
+ try{localStorage.setItem(antNoteScope,JSON.stringify(antNoteData));return true}
+ catch(e){toast('개인 기록을 저장할 공간이 부족합니다. 현재 화면에만 유지됩니다.');return false}
+}
+function antNoteReplay(events){
+ const hand={},last={},excluded=new Set();
+ for(const e of events){
+  if(!antNoteValid(e))continue;
+  const card=e.card, held=hand[card]||0;
+  if(e.action==='initial'||e.action==='receive')hand[card]=card==='S'?held+1:1;
+  if(e.action==='give'||e.action==='discard'||e.action==='use')hand[card]=Math.max(0,held-1);
+  last[card]=e.action;
+  if(card.endsWith('-X'))excluded.add(card.split('-')[0]);
+ }
+ return {hand,last,excluded};
+}
+function antNoteCardLabel(card){if(card==='S')return '주사기 S';const [type,n]=card.split('-');return (antNoteTypes.find(t=>t[0]===type)?.[1]||type)+' '+n}
+function antNoteColor(card){return antNoteTypes.find(t=>card.startsWith(t[0]+'-'))?.[2]||'#a3b6bd'}
+function antNoteSetMode(mode){if(!antNoteActions.some(([a])=>a===mode))return;antNoteMode=mode;renderAntNote()}
+function antNoteSetRound(round){const n=Number(round);if(![1,2,3].includes(n))return;antNoteLoad().round=n;antNoteMode='initial';antNoteTarget='';antNoteSave();renderAntNote()}
+function antNoteRecord(card){
+ const data=antNoteLoad(), logs=data.logs[data.round];
+ const entry={card,action:antNoteMode,target:['give','receive','seen'].includes(antNoteMode)?antNoteTarget:''};
+ if(!antNoteValid(entry))return;
+ const {hand}=antNoteReplay(logs),held=hand[card]||0;
+ if(card!=='S'&&held&&['initial','receive'].includes(antNoteMode)){toast('이미 보유 중인 카드입니다');return}
+ if(['give','discard','use'].includes(antNoteMode)&&!held){toast('보유 기록이 없습니다. 먼저 보유 등록을 하세요.');return}
+ logs.push(entry);antNoteSave();renderAntNote();
+}
+function antNoteUndo(){
+ const data=antNoteLoad(), list=data.logs[data.round];if(!list.length){toast('되돌릴 기록이 없습니다');return}
+ list.pop();antNoteSave();renderAntNote();
+}
+function antNoteReset(){
+ const data=antNoteLoad();if(!confirm(data.round+'라운드의 개인 카드 기록만 모두 지울까요? 점수는 유지됩니다.'))return;
+ data.logs[data.round]=[];antNoteMode='initial';antNoteTarget='';antNoteSave();renderAntNote();
+}
+function hideAntNote(){
+ const panel=document.getElementById('antNotePanel'),btn=document.getElementById('antNoteBtn');
+ if(panel)panel.classList.add('hidden');if(btn)btn.setAttribute('aria-expanded','false');
+ const body=document.getElementById('antNoteBody');if(body)body.replaceChildren();
+}
+function syncAntNote(){
+ const btn=document.getElementById('antNoteBtn');if(!btn)return;
+ btn.classList.toggle('hidden',gameId!=='antidote');
+ if(gameId!=='antidote'||antNoteScope!==antNoteKey())hideAntNote();
+}
+function toggleAntNote(open){
+ if(gameId!=='antidote')return;
+ const panel=document.getElementById('antNotePanel'),btn=document.getElementById('antNoteBtn');
+ if(!(open??panel.classList.contains('hidden'))){hideAntNote();return}
+ antNoteLoad();panel.classList.remove('hidden');btn.setAttribute('aria-expanded','true');renderAntNote();panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function antNoteCell(card,visible,view){
+ const held=view.hand[card]||0,last=view.last[card],state=held?'보유'+(card==='S'&&held>1?' '+held:''):last==='discard'?'버림':last==='use'?'사용':last==='give'?'넘김':last==='seen'?'확인':'';
+ const style=held?'ant-held':last==='seen'?'ant-seen':last?'ant-out':'';
+ return `<button class="${style}" type="button" onclick="antNoteRecord('${card}')" aria-label="${safe(antNoteCardLabel(card)+' '+(state||'미기록')+' · '+antNoteActions.find(x=>x[0]===antNoteMode)[1])}">${visible}${state?'<small>'+state+'</small>':''}</button>`;
+}
+function renderAntNote(){
+ const body=document.getElementById('antNoteBody');if(!body||document.getElementById('antNotePanel').classList.contains('hidden'))return;
+ const previousScroll=body.querySelector('.antnote-grid-wrap')?.scrollLeft||0;
+ const data=antNoteLoad(),logs=data.logs[data.round],view=antNoteReplay(logs);
+ const held=Object.entries(view.hand).filter(([,n])=>n>0);
+ const targetOptions=[...new Set(players.map(p=>p.name).filter(Boolean).concat(players.length===2?['가상 참가자']:[]))];
+ if(antNoteTarget&&!targetOptions.includes(antNoteTarget))targetOptions.push(antNoteTarget);
+ const targetEnabled=['give','receive','seen'].includes(antNoteMode);
+ const chip=([card,n])=>`<span class="antnote-chip"><i class="antnote-dot" style="--ant-color:${antNoteColor(card)}"></i>${safe(antNoteCardLabel(card))}${n>1?' ×'+n:''}</span>`;
+ body.innerHTML=`<p class="helper">이 기기에만 저장되는 비밀 기록입니다. 공동 게임방·공유 점수판에는 표시되지 않습니다. 화면을 숨겨 옆 사람에게 보이지 않게 하세요.</p>
+ <div class="antnote-toolbar"><label>라운드 <select aria-label="개인 기록 라운드" onchange="antNoteSetRound(this.value)">${[1,2,3].map(r=>`<option value="${r}" ${data.round===r?'selected':''}>${r}라운드</option>`).join('')}</select></label><button class="btn small" type="button" onclick="antNoteUndo()" ${logs.length?'':'disabled'}>↶ 마지막 취소</button><button class="btn small danger" type="button" onclick="antNoteReset()">이 라운드 초기화</button></div>
+ <div class="antnote-summary"><b>현재 보유 카드 · ${held.reduce((s,[,n])=>s+n,0)}장</b><div class="antnote-chips">${held.map(chip).join('')||'<span class="muted">아래 표에서 손에 든 카드를 등록하세요.</span>'}</div></div>
+ <b>기록할 행동을 고른 뒤 카드를 누르세요</b><div class="antnote-modes">${antNoteActions.map(([a,label])=>`<button class="btn" type="button" aria-pressed="${antNoteMode===a}" onclick="antNoteSetMode('${a}')">${label}</button>`).join('')}</div>
+ ${targetEnabled?`<div class="antnote-toolbar"><label>상대 (선택) <select aria-label="카드를 주고받은 상대" onchange="antNoteTarget=this.value"><option value="">상대 미지정</option>${targetOptions.map(name=>`<option value="${safe(name)}" ${antNoteTarget===name?'selected':''}>${safe(name)}</option>`).join('')}</select></label></div>`:''}
+ <div class="antnote-grid-wrap"><table class="antnote-table" aria-label="색과 번호별 개인 카드 기록"><thead><tr><th>카드 색</th>${[1,2,3,4,5,6,7,'X'].map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${antNoteTypes.map(([id,label,color])=>`<tr><th><span class="antnote-dot" style="display:inline-block;--ant-color:${color}"></span> <span class="${view.excluded.has(id)?'ant-excluded':''}">${label}</span></th>${[1,2,3,4,5,6,7,'X'].map(n=>`<td>${antNoteCell(id+'-'+n,n,view)}</td>`).join('')}</tr>`).join('')}<tr><th>주사기</th><td colspan="8">${antNoteCell('S','S · 주사기',view)}</td></tr></tbody></table></div>
+ <p class="helper">인원에 따라 사용하지 않는 번호·색은 기록하지 마세요. X 카드를 직접 확인한 색에는 취소선이 표시됩니다. 카드 확인은 보유 카드 수를 바꾸지 않습니다.</p>
+ <div class="antnote-summary"><b>해독제 후보 · 아직 X를 확인하지 않은 색</b><div class="antnote-chips">${antNoteTypes.filter(([id])=>!view.excluded.has(id)&&(id!=='orange'||players.length===7)).map(([id,label,color])=>`<span class="antnote-chip"><i class="antnote-dot" style="--ant-color:${color}"></i>${label}${id==='orange'?' (7인)':''}</span>`).join('')||'<span class="muted">후보가 없습니다. X 기록을 확인하세요.</span>'}</div></div>
+ <b>카드 이동 기록 · ${logs.length}건</b><ol class="antnote-log">${logs.slice().reverse().map((e,i)=>`<li><span>${logs.length-i}.</span><strong>${safe(antNoteActions.find(x=>x[0]===e.action)[1])}</strong> ${safe(antNoteCardLabel(e.card))}${e.target?' · '+safe(e.target):''}</li>`).join('')||'<li class="muted">아직 기록이 없습니다.</li>'}</ol>`;
+ const wrap=body.querySelector('.antnote-grid-wrap');if(wrap)wrap.scrollLeft=previousScroll;
+}
+
 function antidoteOptions(){return [[1,'성공 +1'],[2,'성공 +2'],[3,'성공 +3'],[4,'성공 +4'],[5,'성공 +5'],[6,'성공 +6'],[7,'성공 +7'],[-1,'실패 −1 / X·주사기'],[-2,'실패 −2'],[-3,'실패 −3'],[-4,'실패 −4'],[-5,'실패 −5'],[-6,'실패 −6'],[-7,'실패 −7']]}
 function antidoteComplete(p){return GAME.antidote.fields.every(f=>antidoteOptions().some(([v])=>v===p.values[f.key]))}
 function antidoteReady(){return players.length>=2&&players.length<=7&&players.every(antidoteComplete)}
@@ -618,7 +745,7 @@ async function pgShare(){if(!pgReady()){toast('모든 최종 기록을 입력하
 function pgPrivateCalc(){const cash=document.getElementById('pgPrivateCash'),d=document.getElementById('pgPrivateDelta');if(!/^\\d+$/.test(cash.value)||!/^[-+]?\\d+$/.test(d.value)||Number(cash.value)+Number(d.value)<0){toast('잔액과 수입/지출 금액을 확인하세요');return}cash.value=String(Number(cash.value)+Number(d.value));d.value='';cash.type='password'}
 function pgPrivateToggle(){const c=document.getElementById('pgPrivateCash');c.type=c.type==='password'?'text':'password'}
 function renderPGFields(){const final=pgFinal();document.getElementById('roundcontainer').innerHTML='';document.getElementById('forms').innerHTML='<div id="pgControls" class="panel" style="grid-column:1/-1"></div>'+players.map((p,i)=>`<div class="playerform" id="playerScoreForm${i}" tabindex="-1"><div class="formtitle"><input class="search" style="padding:8px;max-width:170px" ${canEditPlayer(i)?'':'disabled'} aria-label="플레이어 이름" value="${safe(p.name)}" onchange="rename(${i},this.value)"><button class="btn small danger" ${canEditPlayer(i)?'':'disabled'} onclick="removePlayer(${i})">×</button></div>${pgInput(i,'connected','연결 도시 수')}${pgInput(i,'capacity','공급 가능 도시 수 (연료 포함)')}${final?pgInput(i,'cash','최종 잔액 (Elektro)'):pgInput(i,'plant','가장 큰 발전소 번호')}<div class="calcresult">실제 공급 <strong id="subtotal${i}">${pgScore(p.values)}개 도시</strong></div>${final?'':`<div class="helper">이번 수입 (종료 라운드 제외): <b id="pgIncome${i}">${pgIncome(pgScore(p.values))} Elektro</b></div>`}</div>`).join('');renderPGControl();scheduleScoreNames()}
-function renderFields(){updateGameVideo();scheduleScoreNames();if(gameId==='powergrid'){renderPGFields();applyEditPermissions();return}const g=GAME[gameId];document.getElementById('forms').innerHTML=players.map((p,i)=>`<div class="playerform" id="playerScoreForm${i}" tabindex="-1"><div class="formtitle"><input class="search${isMyScorePlayer(p)?' my-score-name':''}" style="padding:8px;max-width:170px" ${canEditPlayer(i)?'':'disabled'} aria-label="플레이어 이름" value="${safe(p.name)}" onchange="rename(${i},this.value)"/><button class="btn small danger" ${canEditPlayer(i)?'':'disabled'} onclick="removePlayer(${i})" aria-label="플레이어 삭제">×</button></div>${g.fields.map(f=>inputField(i,f)).join('')}<div class="field"><label>오늘만 개인 점수 보정 <span class="unit">(+/− 점수)</span></label><input class="num" type="number" step="any" inputmode="decimal" ${canEditPlayer(i)?'':'disabled'} value="${gameId==='formaggio'&&!p.houseAdjustment?'':num(p.houseAdjustment)}" aria-label="${safe(p.name)} 임시 점수 보정" ${gameId==='formaggio'?formaggioScoreKeys('adjustment'):`onchange="setAdjustment(${i},this.value,this)"`}><button class="btn small" type="button" ${canEditPlayer(i)?'':'disabled'} onclick="flipAdjustmentSign(this,${i})" aria-label="점수 보정 부호 바꾸기">±</button></div><div class="calcresult">현재 합계 <strong id="subtotal${i}">${score(p).toLocaleString('ko-KR')}점</strong></div></div>`).join('');renderRounds();applyEditPermissions()}
+function renderFields(){syncAntNote();updateGameVideo();scheduleScoreNames();if(gameId==='powergrid'){renderPGFields();applyEditPermissions();return}const g=GAME[gameId];document.getElementById('forms').innerHTML=players.map((p,i)=>`<div class="playerform" id="playerScoreForm${i}" tabindex="-1"><div class="formtitle"><input class="search${isMyScorePlayer(p)?' my-score-name':''}" style="padding:8px;max-width:170px" ${canEditPlayer(i)?'':'disabled'} aria-label="플레이어 이름" value="${safe(p.name)}" onchange="rename(${i},this.value)"/><button class="btn small danger" ${canEditPlayer(i)?'':'disabled'} onclick="removePlayer(${i})" aria-label="플레이어 삭제">×</button></div>${g.fields.map(f=>inputField(i,f)).join('')}<div class="field"><label>오늘만 개인 점수 보정 <span class="unit">(+/− 점수)</span></label><input class="num" type="number" step="any" inputmode="decimal" ${canEditPlayer(i)?'':'disabled'} value="${gameId==='formaggio'&&!p.houseAdjustment?'':num(p.houseAdjustment)}" aria-label="${safe(p.name)} 임시 점수 보정" ${gameId==='formaggio'?formaggioScoreKeys('adjustment'):`onchange="setAdjustment(${i},this.value,this)"`}><button class="btn small" type="button" ${canEditPlayer(i)?'':'disabled'} onclick="flipAdjustmentSign(this,${i})" aria-label="점수 보정 부호 바꾸기">±</button></div><div class="calcresult">현재 합계 <strong id="subtotal${i}">${score(p).toLocaleString('ko-KR')}점</strong></div></div>`).join('');renderRounds();applyEditPermissions()}
 function confirmPlayerScore(i,fieldConfirmed=false){
   const player=players[i];
   if(!player)return;
@@ -843,7 +970,7 @@ async function flushOnline(){if(!onlineRoom||onlineSending||!onlineDirty)return;
 if(!ok)throw Error('동시 수정이 많습니다. 다시 동기화합니다');if(body.roomPhoto!==base?.roomPhoto){const verified=await rpc('bs_get_room',{p_token:onlineRoom});if(!verified||verified.state?.roomPhoto!==body.roomPhoto)throw Error('사진 서버 저장 확인에 실패했습니다');toast(body.roomPhoto?'✅ 사진이 서버에 저장됐어요. 다른 참가자에게도 표시됩니다':'✅ 방 사진 삭제가 서버에 반영됐어요')}const subsequent=(onlineDirty||JSON.stringify(onlineState())!==JSON.stringify(local))?onlineState():null;if(scoreNumberFocused()){if(subsequent)onlineDirty=true;}else if(!subsequent){applyOnlineState(body,onlineRevision)}else{const merged=diffMerge(local,subsequent,body);applyOnlineState(merged,onlineRevision);onlineDirty=true}onlineLastError=''}catch(e){onlineDirty=true;onlineLastError=e.message;showOnlineStatus()}finally{onlineSending=false;if(onlineDirty)queueOnlineFlush()}}
 function scoreNumberFocused(){return !!document.activeElement?.matches('#scoreInput input[type="number"], #pgPrivateCash, #pgPrivateDelta')}
 async function pollOnline(){if(!onlineRoom||onlineDirty||onlineSending||scoreNumberFocused())return;try{const current=await rpc('bs_get_room',{p_token:onlineRoom});if(!current)throw Error('방을 찾지 못했습니다');if(current.revision>onlineRevision&&!scoreNumberFocused())applyOnlineState(current.state,current.revision);onlineLastError='';showOnlineStatus()}catch(e){onlineLastError=e.message;showOnlineStatus()}}
-function startOnline(token){sessionStorage.setItem('boardscore_active_room',token);localStorage.setItem('boardscore_active_room',token);onlineRoom=token;onlineDirty=false;onlineLastError='';clearInterval(onlineTimer);onlineTimer=setInterval(pollOnline,2300);showOnlineStatus();renderRoomScoreIdentity();renderInvite()}
+function startOnline(token){sessionStorage.setItem('boardscore_active_room',token);localStorage.setItem('boardscore_active_room',token);onlineRoom=token;onlineDirty=false;onlineLastError='';clearInterval(onlineTimer);onlineTimer=setInterval(pollOnline,2300);showOnlineStatus();renderRoomScoreIdentity();syncAntNote();renderInvite()}
 function ownerStorageKey(token){return 'boardscore_owner_'+token}
 async function ownerKeyHash(secret){const data=new TextEncoder().encode(secret);const hash=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(hash)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function deleteOwnedRoom(){
