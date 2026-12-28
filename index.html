@@ -146,6 +146,7 @@ header>div:first-child{min-width:0}
 .score-edit-notice{margin-top:5px;color:#ffd78a;font-size:.8rem;overflow-wrap:anywhere}
 #gamePhotoCard .room-header-tools>.btn,#gamePhotoCard #roomCreateButton{min-height:42px;padding:8px 11px;font-size:13px;line-height:1.25}
 #gamePhotoCard .room-header-tools>.btn{min-width:65px}
+#gamePhotoCard .room-main-actions>.btn{min-height:42px;padding:8px 11px;font-size:13px;line-height:1.25}
 
 #gamePhotoCard .room-edit-panel{box-sizing:border-box;margin:14px 0 0;padding:12px;border:1px solid #41625a;border-radius:12px;background:#152e2a}
 #gamePhotoCard .room-edit-panel label,#gamePhotoCard .room-edit-panel b{display:block;color:#e5f3ed;font-size:13px;font-weight:700}
@@ -170,6 +171,10 @@ header>div:first-child{min-width:0}
     width:100%;min-width:0;min-height:40px;padding:7px 4px;border-radius:9px;font-size:13px
   }
   #gamePhotoCard .room-main-actions:has(#roomHeaderTools:not(.hidden)) .btn{background:transparent;border-color:transparent}
+  #gamePhotoCard .room-main-actions:has(#deleteOwnedRoomButton:not(.hidden)){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #gamePhotoCard .room-main-actions:has(#deleteOwnedRoomButton:not(.hidden)) .btn{font-size:12px;padding-inline:2px;letter-spacing:-.4px}
+  #gamePhotoCard .room-main-actions:has(#roomHeaderTools:not(.hidden)) #deleteOwnedRoomButton{color:#ff9d9d}
+  #gamePhotoCard .room-main-actions:has(#roomHeaderTools:not(.hidden)) #roomCreateButton{background:#61dfb7;border-color:#61dfb7;color:#0b2620;font-weight:800}
 }
 #gamePhotoCard .room-main-actions:has(#roomHeaderTools:not(.hidden)) .btn[aria-expanded="true"]{
   background:#61dfb7;border-color:#61dfb7;color:#0b2620
