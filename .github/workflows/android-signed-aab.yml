@@ -10,7 +10,7 @@ jobs:
   signed-bundle:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,6 +78,12 @@ jobs:
           path: signed-output/boardscoreplus-play-upload.aab
           if-no-files-found: error
           retention-days: 30
+- name: Publish signed AAB to release for upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view signed-latest >/dev/null 2>&1 || gh release create signed-latest --prerelease --title "Signed AAB (latest)" --notes "Play upload bundle"
+          gh release upload signed-latest signed-output/boardscoreplus-play-upload.aab --clobber
       - name: Remove temporary upload key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload-key.jks"
