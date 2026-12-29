@@ -61,9 +61,9 @@ public class MainActivity extends Activity {
   setContentView(root);
   ViewCompat.requestApplyInsets(root);
   web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1f));
-  previewAds=(getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE)!=0;
+  previewAds=true;
   if(previewAds){
-   banner=new AdView(this);banner.setAdUnitId("ca-app-pub-3940256099942544/6300978111");banner.setAdSize(AdSize.BANNER);
+   banner=new AdView(this);banner.setAdUnitId("ca-app-pub-7036115720074946/2045756867");banner.setAdSize(AdSize.BANNER);
    root.addView(banner,new LinearLayout.LayoutParams(-1,-2));
    banner.setVisibility(View.GONE);
    requestAdConsent();
