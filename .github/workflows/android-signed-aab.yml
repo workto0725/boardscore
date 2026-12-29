@@ -78,7 +78,7 @@ jobs:
           path: signed-output/boardscoreplus-play-upload.aab
           if-no-files-found: error
           retention-days: 30
-- name: Publish signed AAB to release for upload
+      - name: Publish signed AAB to release for upload
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
