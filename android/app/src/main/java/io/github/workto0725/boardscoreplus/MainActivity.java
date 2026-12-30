@@ -156,8 +156,8 @@ public class MainActivity extends Activity {
   if(!bannerRequested){bannerRequested=true;MobileAds.initialize(this,status->{loadInterstitial();});banner.loadAd(new AdRequest.Builder().build());}
   refreshBannerVisibility();
  }
- private void loadInterstitial(){ if(interstitial!=null||interstitialLoading)return; interstitialLoading=true; InterstitialAd.load(this,"ca-app-pub-7036115720074946/2428009592",new AdRequest.Builder().build(),new InterstitialAdLoadCallback(){ @Override public void onAdLoaded(InterstitialAd ad){interstitial=ad;interstitialLoading=false;} @Override public void onAdFailedToLoad(LoadAdError e){interstitial=null;interstitialLoading=false;} }); } private void refreshBannerVisibility(){
-  if(banner!=null)banner.setVisibility(previewAds&&bannerAllowed&&homeVisible?View.VISIBLE:View.GONE);
+ private void loadInterstitial(){ if(interstitial!=null||interstitialLoading)return; interstitialLoading=true; InterstitialAd.load(this,"ca-app-pub-7036115720074946/2428009592",new AdRequest.Builder().build(),new InterstitialAdLoadCallback(){ @Override public void onAdLoaded(InterstitialAd ad){interstitial=ad;interstitialLoading=false;} @Override public void onAdFailedToLoad(LoadAdError e){interstitial=null;interstitialLoading=false;new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->loadInterstitial(),30000);} }); } private void refreshBannerVisibility(){
+  if(banner!=null)banner.setVisibility(previewAds&&bannerAllowed?View.VISIBLE:View.GONE);
  }
  @Override protected void onSaveInstanceState(Bundle b){web.saveState(b);super.onSaveInstanceState(b);}
  @Override protected void onActivityResult(int request,int result,Intent data){
