@@ -27,7 +27,7 @@ import android.content.pm.ApplicationInfo;
 import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.MobileAds; import com.google.android.gms.ads.FullScreenContentCallback; import com.google.android.gms.ads.LoadAdError; import com.google.android.gms.ads.interstitial.InterstitialAd; import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
  private boolean previewAds;
  private boolean bannerAllowed=false;
  private boolean bannerRequested=false;
- private boolean homeVisible=false;
+ private boolean homeVisible=false; private InterstitialAd interstitial; private boolean interstitialLoading=false;
  private ValueCallback<Uri[]> picker;
  private Uri cameraPhotoUri;
  private OnBackInvokedCallback systemBackCallback;
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
     runOnUiThread(()->{homeVisible=show;refreshBannerVisibility();});
    }
 
-   @JavascriptInterface public void savePng(String dataUrl,String filename){
+   @JavascriptInterface public void showInterstitial(){ runOnUiThread(()->{ if(interstitial!=null){InterstitialAd ad=interstitial;interstitial=null;ad.setFullScreenContentCallback(new FullScreenContentCallback(){@Override public void onAdDismissedFullScreenContent(){loadInterstitial();}@Override public void onAdFailedToShowFullScreenContent(com.google.android.gms.ads.AdError e){loadInterstitial();}});ad.show(MainActivity.this);} else loadInterstitial(); }); } @JavascriptInterface public void savePng(String dataUrl,String filename){
     runOnUiThread(()->{
      try{
       Uri page=Uri.parse(web.getUrl());
@@ -153,10 +153,10 @@ public class MainActivity extends Activity {
  private void allowTestBanner(){
   if(!previewAds||banner==null)return;
   bannerAllowed=true;
-  if(!bannerRequested){bannerRequested=true;MobileAds.initialize(this,status->{});banner.loadAd(new AdRequest.Builder().build());}
+  if(!bannerRequested){bannerRequested=true;MobileAds.initialize(this,status->{loadInterstitial();});banner.loadAd(new AdRequest.Builder().build());}
   refreshBannerVisibility();
  }
- private void refreshBannerVisibility(){
+ private void loadInterstitial(){ if(interstitial!=null||interstitialLoading)return; interstitialLoading=true; InterstitialAd.load(this,"ca-app-pub-7036115720074946/2428009592",new AdRequest.Builder().build(),new InterstitialAdLoadCallback(){ @Override public void onAdLoaded(InterstitialAd ad){interstitial=ad;interstitialLoading=false;} @Override public void onAdFailedToLoad(LoadAdError e){interstitial=null;interstitialLoading=false;} }); } private void refreshBannerVisibility(){
   if(banner!=null)banner.setVisibility(previewAds&&bannerAllowed&&homeVisible?View.VISIBLE:View.GONE);
  }
  @Override protected void onSaveInstanceState(Bundle b){web.saveState(b);super.onSaveInstanceState(b);}
