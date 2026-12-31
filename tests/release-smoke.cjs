@@ -27,6 +27,18 @@ assert.equal(fiveScore(a,[a,b,c,d]),105);
 assert.equal(fiveGoods(Object.fromEntries(FIVE_GOODS.map(([k])=>[k,1]))),60);
 assert.equal(fiveGoods({}),0);
 assert.equal(fiveVizierBonus(a,[a,c]),0);
+const blank={values:{}}, zero={values:{viziers:0}};
+assert.equal(fiveVizierBonus(a,[a,c,blank]),0);
+assert.equal(fiveVizierBonus(a,[a,c,zero]),10);
+assert.equal(fiveVizierReady([a,c,blank]),false);
+assert.equal(fiveVizierReady([a,c,zero]),true);
+assert.equal(fiveVizierBonus(c,[a,b,c,d]),20);
+assert.equal(new Set(FIVE_GOODS.map(g=>g[3])).size,9);
+assert(FIVE_GOODS.every(g=>typeof g[3]==='string'&&g[3].length>0));
 `);
 check(assert);
 console.log('Five Tribes score checks passed.');
+
+assert(html.includes('five-goods-grid'),'Five Tribes商品 icon grid missing');
+assert(html.includes('fiveVizierDetail'),'Five Tribes count comparison missing');
+assert(html.includes("!fiveVizierReady(players)"),'Five Tribes missing count validation');
