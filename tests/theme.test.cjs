@@ -1,0 +1,37 @@
+const fs=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const key='boardscore.theme';
+const store=new Map();
+function load(file,unavailable=false){
+ const html=fs.readFileSync(file,'utf8');
+ const script=html.match(/<script id="bsThemeScript">([\s\S]*?)<\/script>/)[1];
+ const button={setAttribute(k,v){this[k]=v;}},meta={},root={dataset:{}},events={};
+ const document={documentElement:root,getElementById:()=>button,querySelector:()=>meta,addEventListener(k,v){events[k]=v;}};
+ const window={addEventListener(k,v){events[k]=v;}};
+ const localStorage={getItem(k){if(unavailable)throw Error('blocked');return store.get(k);},setItem(k,v){if(unavailable)throw Error('blocked');store.set(k,v);}};
+ vm.runInNewContext(script,{document,window,localStorage});
+ events.DOMContentLoaded();
+ assert.ok(html.includes('id="bsThemeToggle"'));
+ assert.ok(html.includes(':root:not([data-bs-theme="dark"])'));
+ return {button,root,meta,events,toggle:window.BoardScoreTheme.toggle};
+}
+let home=load('index.html');
+assert.equal(home.root.dataset.bsTheme,'light');
+assert.equal(home.meta.content,'#fff8ec');
+assert.equal(home.button['aria-pressed'],'false');
+home.toggle();
+assert.equal(home.root.dataset.bsTheme,'dark');
+assert.equal(home.meta.content,'#132c2a');
+assert.equal(store.get(key),'dark');
+let mafia=load('mafia.html');
+assert.equal(mafia.root.dataset.bsTheme,'dark');
+mafia.toggle();
+assert.equal(store.get(key),'light');
+home.events.storage({key,newValue:'light'});
+assert.equal(home.root.dataset.bsTheme,'light');
+assert.equal(load('index.html').root.dataset.bsTheme,'light');
+let blocked=load('index.html',true);
+blocked.toggle();
+assert.equal(blocked.root.dataset.bsTheme,'dark');
+console.log('Warm theme default, dark mode, reload persistence, shared preference and blocked storage checks passed.');

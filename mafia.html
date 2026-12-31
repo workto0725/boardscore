@@ -4,7 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>모두의 보드점수+ · 마피아</title>
-<style>
+<meta name="theme-color" content="#fff8ec"><script id="bsThemeScript">
+(function(){
+ if(typeof document==='undefined'||!document.documentElement||!document.addEventListener)return;
+ var key='boardscore.theme',root=document.documentElement;
+ function render(){
+  var dark=root.dataset.bsTheme==='dark',button=document.getElementById('bsThemeToggle');
+  if(button){button.textContent=dark?'☀':'☾';button.title=dark?'라이트 모드 · Light mode':'다크 모드 · Dark mode';button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(dark));}
+  var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=dark?'#132c2a':'#fff8ec';
+ }
+ function apply(mode){root.dataset.bsTheme=mode==='dark'?'dark':'light';render();}
+ var initial='light';try{initial=localStorage.getItem(key)||'light';}catch(e){}
+ apply(initial);
+ window.BoardScoreTheme={toggle:function(){var next=root.dataset.bsTheme==='dark'?'light':'dark';apply(next);try{localStorage.setItem(key,next);}catch(e){}}};
+ document.addEventListener('DOMContentLoaded',render);
+ window.addEventListener('storage',function(event){if(event.key===key)apply(event.newValue);});
+})();
+</script><style>
 :root{font-family:system-ui,'Noto Sans KR',sans-serif;color:#eafff7;background:#10231e}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(145deg,#0d1c20,#173529);min-height:100vh}
@@ -96,10 +112,52 @@ details.inv-history ul{margin:6px 0 0;padding-left:18px;line-height:1.7}
 .cover .actions .btn{min-width:0;margin-top:0}
 .off-row input{margin:0;flex:1;min-width:0;width:auto;padding:10px 12px;font-size:15px}
 .off-row{margin:6px 0}
+
+/* Warm & Modern. Scope the new palette to screen so printing stays unchanged. */
+@media screen {
+:root:not([data-bs-theme="dark"]){
+ color-scheme:light;--bs-bg:#fff8ec;--bs-surface:#fffcf6;--bs-card:#f3eadb;--bs-sage:#e3ecdf;--bs-green:#396b55;--bs-ink:#403a34;--bs-muted:#665e52;--bs-border:#d9ccbb;--bs-gold:#84520c;
+}
+:root[data-bs-theme="dark"]{color-scheme:dark}
+:root:not([data-bs-theme="dark"]){background:var(--bs-bg);color:var(--bs-ink)}
+:root:not([data-bs-theme="dark"]) body{background:linear-gradient(145deg,#fff8ec,#f4eee3);color:var(--bs-ink)}
+:root:not([data-bs-theme="dark"]) :is(.panel,.dice-panel,.mt-panel){background:var(--bs-surface);border-color:var(--bs-border);box-shadow:0 5px 18px #59422a0a}
+:root:not([data-bs-theme="dark"]) :is(.btn,.chip,.moremenu>summary,.mini,.presetchip,.fsboard-close){background:#eee5d6;color:var(--bs-ink);border-color:#cdbda9}
+:root:not([data-bs-theme="dark"]) :is(.btn.primary,.quickactions>.btn.primary,.dice-launch,.mafia-go,.antnote-modes button[aria-pressed="true"]){background:var(--bs-green);border-color:var(--bs-green);color:#fff}
+:root:not([data-bs-theme="dark"]) .btn.danger{background:#f8e1df;color:#8a3038;border-color:#d6a4a1}
+:root:not([data-bs-theme="dark"]) :is(input:not([type="checkbox"]):not([type="file"]),select,textarea){background:#fffdf8;color:var(--bs-ink);border-color:#b9ac99;accent-color:var(--bs-green)}
+:root:not([data-bs-theme="dark"]) :is(input,textarea)::placeholder{color:#756b60;opacity:1}
+:root:not([data-bs-theme="dark"]) :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #976c34;outline-offset:2px}
+:root:not([data-bs-theme="dark"]) :is(.muted,.sub,.helper,.help,.intro p,.field .unit,.calcresult,.dice-config label,.dice-hint,.dice-empty,.timer-status,.mt-status,.score-help,.room-invite-help,.room-options>summary,.room-first-step,.fsboard-note,.antnote-log li span,.rules ul,.role-brief){color:var(--bs-muted)}
+:root:not([data-bs-theme="dark"]) :is(a,.link,.brand span,.person .score,.calcresult strong,.timer-display,.mt-display,.fsboard-score,#roundResultScores strong,.guide-steps b,.room-first-step strong,.antnote-summary strong,.five-goods-title span){color:#285840}
+:root:not([data-bs-theme="dark"]) :is(.note,.notice,.pill){background:var(--bs-sage);color:#2e5542;border-color:#b8cbb5}
+:root:not([data-bs-theme="dark"]) :is(.tempnotice,.five-vizier-field){background:#f7e9c8;color:#69450d;border-color:#d4b777}
+:root:not([data-bs-theme="dark"]) :is(.ruleactive,.timer-done,.mt-done){color:#68400b!important}
+:root:not([data-bs-theme="dark"]) .ruleactive{background:#f3d9a3!important;border-color:#c29b52!important}
+:root:not([data-bs-theme="dark"]) :is(.field,.historyrow,.sep,.role-line,.rules){border-color:var(--bs-border)}
+:root:not([data-bs-theme="dark"]) :is(.timer-display.over,#timerButton.timer-running,#mafiaTimerButton.mt-running){color:#84520c;border-color:#c49b58}
+:root:not([data-bs-theme="dark"]) .theme-control{background:#eee5d6;color:#403a34;border-color:#cdbda9}
+}
+.theme-control{font:inherit;font-size:13px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border-radius:12px;padding:5px 9px;cursor:pointer;border:1px solid #42615b;background:#25403d;color:#f2fffb;white-space:nowrap;flex-shrink:0}
+@media print{.theme-control{display:none!important}}
+
+@media screen {
+:root:not([data-bs-theme="dark"]) .status{background:#fffaf0f5;border-color:var(--bs-border)}
+:root:not([data-bs-theme="dark"]) :is(.person,.role){border-color:#cdbda9}
+:root:not([data-bs-theme="dark"]) :is(.role.mafia,.notice.mafia-note,#toast.err){background:#f8e1df;color:#8a3038;border-color:#d6a4a1}
+:root:not([data-bs-theme="dark"]) :is(.role.citizen,#toast){background:#e1eee0;color:#20543a;border-color:#aac6aa}
+:root:not([data-bs-theme="dark"]) :is(.role.police,.notice.police-note,.timer,#toast.info){background:#e0e9fa;color:#304d79;border-color:#9cafd2}
+:root:not([data-bs-theme="dark"]) .role.doctor{background:#d9ece8;color:#205854;border-color:#98c1b8}
+:root:not([data-bs-theme="dark"]) :is(.inline-warn,.role-total.warn){color:#84520c}
+:root:not([data-bs-theme="dark"]) .role-total.ok{color:#285840}
+:root:not([data-bs-theme="dark"]) #err{color:#8a3038}
+:root:not([data-bs-theme="dark"]) .badge{background:#ece6f0;color:#513e6b;border-color:#d4c7dd}
+:root:not([data-bs-theme="dark"]) details.inv-history{color:#304d79}
+}
 </style>
 </head>
 <body>
-<div class="status"><span class="status-title">🎭 모두의 보드점수+ · 사회자 없는 마피아</span><button id="mafiaTimerButton" class="btn small" type="button" onclick="openMafiaTimer()" aria-label="타이머 열기">⏱ 타이머</button></div>
+<div class="status"><span class="status-title">🎭 모두의 보드점수+ · 사회자 없는 마피아</span><button id="bsThemeToggle" class="theme-control" type="button" onclick="BoardScoreTheme.toggle()" aria-label="다크 모드 · Dark mode" aria-pressed="false" title="다크 모드 · Dark mode">☾</button><button id="mafiaTimerButton" class="btn small" type="button" onclick="openMafiaTimer()" aria-label="타이머 열기">⏱ 타이머</button></div>
 <main class="wrap">
 <a class="link" href="./">← 보드점수 홈</a>
 
