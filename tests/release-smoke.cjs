@@ -14,3 +14,19 @@ assert(/function renderSession\([^)]*\)/.test(html),'Game restoration missing');
 assert(html.includes('function syncBoard()'),'Scoreboard syncing missing');
 assert(html.includes('function renderGameGuide()'),'Rules help missing');
 console.log('BoardScore web smoke checks passed.');
+
+const scoreScript=scripts.find(s=>s.includes('const FIVE_GOODS='));
+assert(scoreScript,'Five Tribes game missing');
+const calcCode=scoreScript.slice(scoreScript.indexOf('const FIVE_GOODS='),scoreScript.indexOf('const GAME={'));
+const check=new Function('assert','const num=x=>Number.isFinite(Number(x))?Number(x):0;'+calcCode+`
+const a={values:{coins:30,viziers:4,elders:3,djinn:10,palms:2,palaces:1,tiles:16,fish:2,wheat:1,pottery:1}};
+const b={values:{viziers:2}},c={values:{viziers:4}},d={values:{viziers:0}};
+assert.equal(fiveGoods(a.values),8);
+assert.equal(fiveVizierBonus(a,[a,b,c,d]),20);
+assert.equal(fiveScore(a,[a,b,c,d]),105);
+assert.equal(fiveGoods(Object.fromEntries(FIVE_GOODS.map(([k])=>[k,1]))),60);
+assert.equal(fiveGoods({}),0);
+assert.equal(fiveVizierBonus(a,[a,c]),0);
+`);
+check(assert);
+console.log('Five Tribes score checks passed.');
