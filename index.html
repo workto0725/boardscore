@@ -2,15 +2,17 @@
 (function(){
  if(typeof document==='undefined'||!document.documentElement||!document.addEventListener)return;
  var key='boardscore.theme',root=document.documentElement;
+ var language='ko';try{language=localStorage.getItem('boardscore.language')||(navigator.language.toLowerCase().startsWith('ko')?'ko':'en')}catch(e){}
+ root.dataset.bsLanguage=language==='en'?'en':'ko';
  function render(){
   var dark=root.dataset.bsTheme==='dark',button=document.getElementById('bsThemeToggle');
-  if(button){button.textContent=dark?'☀ 라이트':'☾ 다크';button.title=dark?'라이트 모드 · Light mode':'다크 모드 · Dark mode';button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(dark));}
+  if(button){button.textContent=root.dataset.bsLanguage==='en'?(dark?'☀ Light':'☾ Dark'):(dark?'☀ 라이트':'☾ 다크');button.title=dark?'라이트 모드 · Light mode':'다크 모드 · Dark mode';button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(dark));}
   var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=dark?'#132c2a':'#fff8ec';
  }
  function apply(mode){root.dataset.bsTheme=mode==='dark'?'dark':'light';render();}
  var initial='light';try{initial=localStorage.getItem(key)||'light';}catch(e){}
  apply(initial);
- window.BoardScoreTheme={toggle:function(){var next=root.dataset.bsTheme==='dark'?'light':'dark';apply(next);try{localStorage.setItem(key,next);}catch(e){}}};
+ window.BoardScoreTheme={render:render,toggle:function(){var next=root.dataset.bsTheme==='dark'?'light':'dark';apply(next);try{localStorage.setItem(key,next);}catch(e){}}};
  document.addEventListener('DOMContentLoaded',render);
  window.addEventListener('storage',function(event){if(event.key===key)apply(event.newValue);});
 })();
@@ -355,7 +357,14 @@ header>div:first-child{min-width:0}
 :root:not([data-bs-theme="dark"]) .antnote-grid-wrap{border-color:var(--bs-border)}
 :root:not([data-bs-theme="dark"]) [style*="color:#a4dbc7"]{color:#285840!important}
 }
-</style></head><body><header><div><div class="brand-theme-row"><div class="brand">🎲 보드게임 <span>점수판+</span></div><button id="bsThemeToggle" class="theme-control" type="button" onclick="BoardScoreTheme.toggle()" aria-label="다크 모드 · Dark mode" aria-pressed="false" title="다크 모드 · Dark mode">☾ 다크</button></div><div class="sub">한 화면에 모이는 자동 점수판 · 45종 · v2.7</div></div><div class="header-tools"><button class="btn small" type="button" onclick="showHome()">🏠 홈</button><button id="newGameButton" class="btn small danger hidden" type="button" onclick="resetGame()">새 게임</button><button class="btn small" onclick="safeRefresh()" aria-label="새로고침">새로고침</button><button class="btn small" onclick="openDice()" aria-label="주사위 굴리기">🎲 주사위</button><button id="timerButton" class="btn small" type="button" onclick="openTimer()" aria-label="타이머 열기">⏱ 타이머</button></div></header><input type="file" id="backupFile" accept="application/json,.json" hidden onchange="restoreBackup(event)"><main class="wrap"><div id="chooser"><div class="intro"><h1>어떤 게임을 하시나요?</h1><p>게임을 고르고 점수를 기록하세요.<br><strong style="color:#75eac4">QR로 친구들이 같은 게임방에 접속하면 각자 점수를 입력하고 모두의 점수와 순위를 함께 볼 수 있어요.</strong></p></div><section class="panel howto" aria-label="처음 사용하는 방법"><div class="top"><h2 class="sectiontitle" style="margin:0">시작 방법 · 딱 3단계</h2><button class="btn small" onclick="toggleFirstGuide()">사용 방법 접기/보기</button></div><div id="firstGuide" class="guide-steps"><div><b>① 게임 선택</b><span>아래 목록에서 게임을 누르세요.</span></div><div><b>② 함께할 사람 추가</b><span>플레이어 이름을 입력해요.</span></div><div><b>③ 점수 입력</b><span>점수를 넣으면 합계와 순위가 자동 계산돼요.</span></div></div><p class="helper" style="margin-bottom:0">※ 혼자 사용할 때는 공동 게임방 없이도 점수를 계산할 수 있어요. 공유 점수는 연결 상태에 따라 잠시 늦게 반영될 수 있어요.</p></section><details class="panel"><summary style="cursor:pointer;font-weight:800">📱 친구에게 앱 공유하기 · QR 보기</summary><div style="text-align:center;margin-top:12px"><img alt="보드게임 점수판+ 앱 접속 QR" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Fworkto0725.github.io%2Fboardscore%2F" style="width:220px;max-width:90%;background:white;padding:8px;border-radius:12px"><p class="helper">앱 주소를 공유하는 QR입니다. 공동 게임방 QR은 게임을 선택한 뒤 만들 수 있어요.</p></div></details><div class="panel"><h2 class="sectiontitle">게임 찾기 <span class="pill">45종</span></h2><input class="search" id="search" placeholder="🔎 보드게임 검색" oninput="renderGames()"><div class="favorite-filter"><label><input type="checkbox" id="favoritesOnly" onchange="renderGames()"> ★ 즐겨찾기만 보기</label><span id="favoriteCount" class="muted">0개 즐겨찾기</span></div><div style="height:13px"></div><a href="mafia.html" class="mafia-wide-game"><span><strong>🎭 마피아게임</strong><small>사회자 없이 QR 입장 · 각자 비밀 역할 · 자동 진행</small></span><span class="mafia-go">시작하기 →</span></a><div class="games" id="games"></div></div></div><div id="session" class="hidden"><button type="button" id="roomConnectionBanner" class="room-connection-banner hidden" onclick="openRoomStatus()" aria-live="polite"></button><div class="quickactions">
+/* Language switch shares the established warm light/dark theme. */
+.language-tools{display:flex;gap:6px;align-items:center;flex-shrink:0}
+:root:not([data-bs-theme="dark"]) .language-control{background:#e8eddf;color:#285840;border-color:#c8d1bb}
+.language-control{min-height:40px;font-size:12px;font-weight:750;border-radius:12px;padding:5px 9px;border:1px solid #42615b;background:#25403d;color:#f2fffb;cursor:pointer;white-space:nowrap}
+#languageScope{margin:10px 0 0;text-align:center}
+[data-bs-language="en"] .game b{overflow-wrap:anywhere}
+@media(max-width:430px){[data-bs-language="en"] .header-tools .btn{font-size:11px;letter-spacing:0;white-space:normal}.language-tools{gap:4px}.language-control,.theme-control{padding:5px 7px}}
+</style></head><body><header><div><div class="brand-theme-row"><div class="brand" id="bsBrand">🎲 보드게임 <span>점수판+</span></div><div class="language-tools"><button id="bsLanguageToggle" class="language-control" type="button" onclick="toggleLanguage()" aria-label="Switch to English">EN</button><button id="bsThemeToggle" class="theme-control" type="button" onclick="BoardScoreTheme.toggle()" aria-label="다크 모드 · Dark mode" aria-pressed="false" title="다크 모드 · Dark mode">☾ 다크</button></div></div><div class="sub">한 화면에 모이는 자동 점수판 · 45종 · v2.7</div></div><div class="header-tools"><button class="btn small" type="button" onclick="showHome()">🏠 홈</button><button id="newGameButton" class="btn small danger hidden" type="button" onclick="resetGame()">새 게임</button><button class="btn small" onclick="safeRefresh()" aria-label="새로고침">새로고침</button><button class="btn small" onclick="openDice()" aria-label="주사위 굴리기">🎲 주사위</button><button id="timerButton" class="btn small" type="button" onclick="openTimer()" aria-label="타이머 열기">⏱ 타이머</button></div></header><input type="file" id="backupFile" accept="application/json,.json" hidden onchange="restoreBackup(event)"><main class="wrap"><div id="chooser"><div class="intro"><h1>어떤 게임을 하시나요?</h1><p>게임을 고르고 점수를 기록하세요.<br><strong style="color:#75eac4">QR로 친구들이 같은 게임방에 접속하면 각자 점수를 입력하고 모두의 점수와 순위를 함께 볼 수 있어요.</strong></p><p id="languageScope" class="helper hidden" lang="en">English preview: game selection is available in English; score sheets, game guides and other tools are currently in Korean.</p></div><section class="panel howto" aria-label="처음 사용하는 방법"><div class="top"><h2 class="sectiontitle" style="margin:0">시작 방법 · 딱 3단계</h2><button class="btn small" onclick="toggleFirstGuide()">사용 방법 접기/보기</button></div><div id="firstGuide" class="guide-steps"><div><b>① 게임 선택</b><span>아래 목록에서 게임을 누르세요.</span></div><div><b>② 함께할 사람 추가</b><span>플레이어 이름을 입력해요.</span></div><div><b>③ 점수 입력</b><span>점수를 넣으면 합계와 순위가 자동 계산돼요.</span></div></div><p class="helper" style="margin-bottom:0">※ 혼자 사용할 때는 공동 게임방 없이도 점수를 계산할 수 있어요. 공유 점수는 연결 상태에 따라 잠시 늦게 반영될 수 있어요.</p></section><details class="panel"><summary style="cursor:pointer;font-weight:800">📱 친구에게 앱 공유하기 · QR 보기</summary><div style="text-align:center;margin-top:12px"><img alt="보드게임 점수판+ 앱 접속 QR" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Fworkto0725.github.io%2Fboardscore%2F" style="width:220px;max-width:90%;background:white;padding:8px;border-radius:12px"><p class="helper">앱 주소를 공유하는 QR입니다. 공동 게임방 QR은 게임을 선택한 뒤 만들 수 있어요.</p></div></details><div class="panel"><h2 class="sectiontitle">게임 찾기 <span class="pill">45종</span></h2><input class="search" id="search" placeholder="🔎 보드게임 검색" oninput="renderGames()"><div class="favorite-filter"><label><input type="checkbox" id="favoritesOnly" onchange="renderGames()"> ★ 즐겨찾기만 보기</label><span id="favoriteCount" class="muted">0개 즐겨찾기</span></div><div style="height:13px"></div><a href="mafia.html" class="mafia-wide-game"><span><strong>🎭 마피아게임</strong><small>사회자 없이 QR 입장 · 각자 비밀 역할 · 자동 진행</small></span><span class="mafia-go">시작하기 →</span></a><div class="games" id="games"></div></div></div><div id="session" class="hidden"><p id="languageSessionScope" class="helper hidden" lang="en">Score sheets are currently in Korean. English score sheets are not yet available.</p><button type="button" id="roomConnectionBanner" class="room-connection-banner hidden" onclick="openRoomStatus()" aria-live="polite"></button><div class="quickactions">
 <button class="btn primary" onclick="document.getElementById('scoreInput').scrollIntoView({behavior:'smooth',block:'start'})">점수 입력</button>
 <button class="btn hidden" id="antNoteBtn" type="button" aria-controls="antNotePanel" aria-expanded="false" onclick="toggleAntNote()">🔒 개인 카드 기록</button>
 
@@ -549,10 +558,119 @@ function syncBoard(){
   const items=ranking();document.getElementById('fsboardRows').innerHTML=items.map((x,i)=>`<div class="fsboard-card ${(['antidote','fivetribes'].includes(gameId)?antidoteRank(items,i)===1:i===0)?'fsboard-first':''}"><div class="fsboard-rank">${gameId==='powergrid'?(pgFinal()&&pgReady()?pgRankAt(ranking(),i)+'위' :'공급 가능'):(['antidote','fivetribes'].includes(gameId)?antidoteRank(items,i):i+1)+'위'}</div><div class="fsboard-name">${safe(x.p.name)}</div><div class="fsboard-score">${x.s.toLocaleString('ko-KR')}</div></div>`).join('');
  }
 }
+
+const BS_EN = {
+ fivetribes:['Five Tribes','2–4 players · final score · automatic goods sets'],
+ antidote:['Antidote','3 rounds · survival and penalties'],
+ tichu:['Tichu','Team rounds · declarations'],
+ harmonies:['Harmonies','Landscape and animal scoring'],
+ forestshuffle:['Forest Shuffle','Forest and cave scoring'],
+ faraway:['Faraway','8 regions and sanctuary scoring'],
+ wingspan:['Wingspan','Final score'], splendor:['Splendor','Final score'],
+ skull:['Skull King','Round-by-round scoring'], azul:['Azul','Rounds and endgame bonuses'],
+ orleans:['Orléans','Final score with multipliers'], arknova:['Ark Nova','Conservation track difference'],
+ acquire:['Acquire','Final assets'], distilled:['Distilled','Final score'], earth:['Earth','Final score'],
+ wonders:['7 Wonders','Final score and science calculation'], terraforming:['Terraforming Mars','Final score'],
+ agricola:['Agricola','Farm scoring'], puerto:['Puerto Rico','Final score'], puerto1897:['Puerto Rico 1897','Final victory points'],
+ carcassonne:['Carcassonne','During-game and final scoring'], winnerscircle:["Winner’s Circle",'3 races · final cash'],
+ powergrid:['Power Grid','Powered cities · final rankings'], formaggio:['Formaggio','Seasonal locations · final total'],
+ brass:['Brass','Era scoring'], maracaibo:['Maracaibo','Final score and influence'],
+ cascadia:['Cascadia','Animals and habitats'], ticket:['Ticket to Ride','Automatic route scoring'],
+ sushi:['Sushi Go!','Card sets · 3 rounds'], kingdomino:['Kingdomino','Territory scoring'],
+ welcome:['Welcome To…','Digital score sheet'], clever:['That’s Pretty Clever','Color-based scoring'],
+ rummikub:['Rummikub','Multiple rounds'], yahtzee:['Yahtzee','13 categories and bonus'],
+ railroad:['Railroad Ink','Routes and exits'], cartographers:['Cartographers','Seasonal scoring'],
+ pointsalad:['Point Salad','Condition-based scoring'], skyjo:['Skyjo','Round-by-round scoring'],
+ skullbluff:['Skull','Track wins'], lasvegas:['Las Vegas','Cash earned each round'],
+ sagrada:['Sagrada','Objective scoring'], century:['Century: Spice Road','Cards and coins'],
+ patchwork:['Patchwork','Buttons and empty spaces'], qwixx:['Qwixx','Checked boxes'],
+ flip7:['Flip 7','Round-by-round scoring'], wondersduel:['7 Wonders Duel','Civilian victory points']
+};
+const BS_HOME_TEXT = {
+ '어떤 게임을 하시나요?':'What are you playing?',
+ '게임을 고르고 점수를 기록하세요.':'Choose a game and track your scores.',
+ 'QR로 친구들이 같은 게임방에 접속하면 각자 점수를 입력하고 모두의 점수와 순위를 함께 볼 수 있어요.':'Friends can join the same room via QR code, enter their own scores and see the shared rankings.',
+ '시작 방법 · 딱 3단계':'Get started in 3 steps',
+ '사용 방법 접기/보기':'Show / hide guide',
+ '① 게임 선택':'① Choose a game',
+ '아래 목록에서 게임을 누르세요.':'Select a game from the list.',
+ '② 함께할 사람 추가':'② Add players',
+ '플레이어 이름을 입력해요.':'Enter the player names.',
+ '③ 점수 입력':'③ Enter scores',
+ '점수를 넣으면 합계와 순위가 자동 계산돼요.':'Totals and rankings are calculated automatically.',
+ '※ 혼자 사용할 때는 공동 게임방 없이도 점수를 계산할 수 있어요. 공유 점수는 연결 상태에 따라 잠시 늦게 반영될 수 있어요.':'You can score offline without a room. Shared scores may take a moment to sync.',
+ '📱 친구에게 앱 공유하기 · QR 보기':'📱 Share the app · View QR',
+ '앱 주소를 공유하는 QR입니다. 공동 게임방 QR은 게임을 선택한 뒤 만들 수 있어요.':'This QR code opens the app. Create a room QR after selecting a game.',
+ '게임 찾기':'Find a game',
+ '★ 즐겨찾기만 보기':'★ Favorites only',
+ '🎭 마피아게임':'🎭 Mafia',
+ '사회자 없이 QR 입장 · 각자 비밀 역할 · 자동 진행':'QR entry · secret roles · automatic host (Korean)',
+ '시작하기 →':'Play →',
+ '🏠 홈':'🏠 Home',
+ '새 게임':'New game',
+ '새로고침':'Refresh',
+ '🎲 주사위':'🎲 Dice',
+ '⏱ 타이머':'⏱ Timer'
+};
+const bsStaticText = [];
+function initLanguage(){
+ const chooser=document.getElementById('chooser');
+ const targets=[chooser,...document.querySelectorAll('header .header-tools button')];
+ for(const el of targets){
+   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+   let node;
+   while(node=walker.nextNode()){
+     const korean=node.nodeValue.trim();
+     if(Object.prototype.hasOwnProperty.call(BS_HOME_TEXT,korean))
+       bsStaticText.push([node,node.nodeValue,node.nodeValue.replace(korean,BS_HOME_TEXT[korean])]);
+   }
+ }
+ applyLanguage();
+}
+function bsEnglish(){return document.documentElement.dataset.bsLanguage==='en'}
+function bsGameName(id,g){return bsEnglish()?(BS_EN[id]?.[0]||g.name):g.name}
+function bsGameKind(id,g){return bsEnglish()?(BS_EN[id]?.[1]||g.kind):g.kind}
+function bsNormalize(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s’'…!,.:\-]/g,'')}
+function applyLanguage(){
+ const en=bsEnglish(),chooser=document.getElementById('chooser');
+ chooser.lang=en?'en':'ko';
+ document.querySelector('header').lang=en?'en':'ko';
+ document.title=en?'BoardScore+ 2.7':'보드게임 점수판+ 2.7';
+ const brand=document.getElementById('bsBrand');
+ brand.innerHTML=en?'🎲 BoardScore<span>+</span>':'🎲 보드게임 <span>점수판+</span>';
+ document.querySelector('header .sub').textContent=en?'Automatic game scoring · '+Object.keys(GAME).length+' games · v2.7':'한 화면에 모이는 자동 점수판 · '+Object.keys(GAME).length+'종 · v2.7';
+ for(const [node,ko,eng] of bsStaticText)node.nodeValue=en?eng:ko;
+ document.getElementById('search').placeholder=en?'🔎 Search games (English or Korean)':'🔎 보드게임 검색 (한글·영어)';
+ document.querySelector('#chooser .howto').setAttribute('aria-label',en?'Getting started':'처음 사용하는 방법');
+ document.querySelector('#chooser img').alt=en?'BoardScore+ app QR code':'보드게임 점수판+ 앱 접속 QR';
+ document.querySelector('#chooser .sectiontitle .pill').textContent=Object.keys(GAME).length+(en?' games':'종');
+ document.getElementById('languageScope').classList.toggle('hidden',!en);
+ document.getElementById('languageSessionScope').classList.toggle('hidden',!en);
+ const toggle=document.getElementById('bsLanguageToggle');
+ toggle.textContent=en?'한국어':'EN';toggle.setAttribute('aria-label',en?'한국어로 전환':'Switch to English');
+ document.querySelector('header [onclick="safeRefresh()"]').setAttribute('aria-label',en?'Refresh':'새로고침');
+ document.querySelector('header [onclick="openDice()"]').setAttribute('aria-label',en?'Open dice':'주사위 굴리기');
+ document.getElementById('timerButton').setAttribute('aria-label',en?'Open timer':'타이머 열기');
+ window.BoardScoreTheme.render();
+ renderGames();
+ renderTimer();
+}
+function toggleLanguage(){
+ const next=bsEnglish()?'ko':'en';
+ document.documentElement.dataset.bsLanguage=next;
+ try{localStorage.setItem('boardscore.language',next)}catch(e){}
+ applyLanguage();
+}
+
 const favoriteKey='boardscore-favorite-games-v1';
 let favoriteGames=(()=>{try{const list=JSON.parse(localStorage.getItem(favoriteKey));return Array.isArray(list)?list.filter(id=>Object.prototype.hasOwnProperty.call(GAME,id)):[]}catch{return []}})();
 function toggleFavorite(id){if(!Object.prototype.hasOwnProperty.call(GAME,id))return;favoriteGames=favoriteGames.includes(id)?favoriteGames.filter(x=>x!==id):[...favoriteGames,id];try{localStorage.setItem(favoriteKey,JSON.stringify(favoriteGames))}catch(e){toast('즐겨찾기 저장 공간을 확인해주세요')}renderGames()}
-function renderGames(){const search=document.getElementById('search').value.trim().toLowerCase();const favOnly=document.getElementById('favoritesOnly')?.checked;const matches=Object.entries(GAME).filter(([id,g])=>g.name.toLowerCase().replace(/\s+/g,'').includes(search.replace(/\s+/g,''))&&(!favOnly||favoriteGames.includes(id))).sort((a,b)=>Number(favoriteGames.includes(b[0]))-Number(favoriteGames.includes(a[0]))||a[1].name.localeCompare(b[1].name,'ko-KR'));document.getElementById('games').innerHTML=matches.map(([id,g])=>`<div class="game-card ${favoriteGames.includes(id)?'favorited':''}"><button class="game game-select" onclick="choose('${id}')"><b>${safe(g.name)}</b><span>${safe(g.kind)}</span></button><button class="favorite-star" onclick="toggleFavorite('${id}')" aria-label="${safe(g.name)} ${favoriteGames.includes(id)?'즐겨찾기 해제':'즐겨찾기 추가'}" aria-pressed="${favoriteGames.includes(id)}" title="즐겨찾기 ${favoriteGames.includes(id)?'해제':'추가'}">${favoriteGames.includes(id)?'★':'☆'}</button></div>`).join('')||'<div class="muted">표시할 게임이 없어요. 검색어 또는 즐겨찾기 필터를 확인해 주세요.</div>';const count=document.getElementById('favoriteCount');if(count)count.textContent=favoriteGames.length+'개 즐겨찾기'}
+function renderGames(){
+ const search=bsNormalize(document.getElementById('search').value),favOnly=document.getElementById('favoritesOnly')?.checked,en=bsEnglish();
+ const matches=Object.entries(GAME).filter(([id,g])=>[g.name,BS_EN[id]?.[0],id].some(name=>name&&bsNormalize(name).includes(search))&&(!favOnly||favoriteGames.includes(id))).sort((a,b)=>Number(favoriteGames.includes(b[0]))-Number(favoriteGames.includes(a[0]))||bsGameName(a[0],a[1]).localeCompare(bsGameName(b[0],b[1]),en?'en':'ko-KR'));
+ document.getElementById('games').innerHTML=matches.map(([id,g])=>{const favorite=favoriteGames.includes(id),name=bsGameName(id,g),action=en?(favorite?'Remove favorite':'Add favorite'):(favorite?'즐겨찾기 해제':'즐겨찾기 추가');return `<div class="game-card ${favorite?'favorited':''}"><button class="game game-select" onclick="choose('${id}')"><b>${safe(name)}</b><span>${safe(bsGameKind(id,g))}</span></button><button class="favorite-star" onclick="toggleFavorite('${id}')" aria-label="${safe(action+' · '+name)}" aria-pressed="${favorite}" title="${safe(action)}">${favorite?'★':'☆'}</button></div>`}).join('')||(en?'<div class="muted">No games found. Try a different search or filter.</div>':'<div class="muted">표시할 게임이 없어요. 검색어 또는 즐겨찾기 필터를 확인해 주세요.</div>');
+ const count=document.getElementById('favoriteCount');if(count)count.textContent=favoriteGames.length+(en?' favorites':'개 즐겨찾기');
+}
 function toggleFirstGuide(){document.getElementById('firstGuide').classList.toggle('hidden')}
 let appNavigationReady=false;
 const diceFaces=['⚀','⚁','⚂','⚃','⚄','⚅'];
@@ -580,7 +698,7 @@ function openDice(){if(document.getElementById('diceOverlay').classList.contains
 function closeDice(fromHistory=false){document.getElementById('diceOverlay').classList.add('hidden');if(!fromHistory&&appNavigationReady&&history.state?.boardscore==='dice')history.back();if(diceRollTimer)clearInterval(diceRollTimer);diceRollTimer=null;diceAnimating=false}
 let timerDuration=60,timerRemaining=60,timerEndAt=0,timerInterval=null,timerRunning=false,timerFinished=false,timerAudio=null;
 function formatTimer(sec){sec=Math.max(0,Math.ceil(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
-function renderTimer(){const d=document.getElementById('timerDisplay');if(!d)return;d.textContent=formatTimer(timerRemaining);d.classList.toggle('timer-done',timerFinished);document.getElementById('timerStatus').textContent=timerFinished?'⏰ 시간 종료!':timerRunning?'돌아가는 중…':timerRemaining!==timerDuration?'일시정지 중':'시간을 고르고 시작을 누르세요';document.getElementById('timerToggle').textContent=timerRunning?'⏸ 일시정지':timerRemaining!==timerDuration&&timerRemaining>0?'▶ 이어서 시작':'▶ 시작';const b=document.getElementById('timerButton');if(b){b.textContent=timerFinished?'⏰ 종료':timerRunning||timerRemaining!==timerDuration?'⏱ '+formatTimer(timerRemaining):'⏱ 타이머';b.classList.toggle('timer-running',timerRunning)}}
+function renderTimer(){const d=document.getElementById('timerDisplay');if(!d)return;d.textContent=formatTimer(timerRemaining);d.classList.toggle('timer-done',timerFinished);document.getElementById('timerStatus').textContent=timerFinished?'⏰ 시간 종료!':timerRunning?'돌아가는 중…':timerRemaining!==timerDuration?'일시정지 중':'시간을 고르고 시작을 누르세요';document.getElementById('timerToggle').textContent=timerRunning?'⏸ 일시정지':timerRemaining!==timerDuration&&timerRemaining>0?'▶ 이어서 시작':'▶ 시작';const b=document.getElementById('timerButton');if(b){b.textContent=timerFinished?'⏰ 종료':timerRunning||timerRemaining!==timerDuration?'⏱ '+formatTimer(timerRemaining):(bsEnglish()?'⏱ Timer':'⏱ 타이머');b.classList.toggle('timer-running',timerRunning)}}
 function stopTimerInterval(){if(timerInterval)clearInterval(timerInterval);timerInterval=null;timerRunning=false}
 function setTimerSeconds(sec){stopTimerInterval();timerDuration=Math.max(1,Math.round(sec));timerRemaining=timerDuration;timerFinished=false;renderTimer()}
 function setTimerPreset(sec){setTimerSeconds(sec);document.getElementById('timerMinutes').value=Math.floor(sec/60);document.getElementById('timerSeconds').value=sec%60}
@@ -1157,5 +1275,5 @@ async function shareInvite(){
 async function copyInvite(){if(!onlineRoom)return;try{await navigator.clipboard.writeText(inviteLink());toast('초대 링크 복사 완료')}catch{prompt('이 링크를 복사하세요',inviteLink())}}
 async function resumeInvite(){const match=location.hash.match(/(?:^#|&)room=([0-9a-f-]{36})/i);const token=match?.[1]||sessionStorage.getItem('boardscore_active_room')||localStorage.getItem('boardscore_active_room');if(!token||!/^[0-9a-f-]{36}$/i.test(token))return;const params=new URLSearchParams(location.hash.slice(1));const publicUrl=params.get('sb'),publicKey=params.get('key');if(publicUrl&&publicKey&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(publicUrl)&&publicKey.length>20&&!/service_role|sb_secret_/i.test(publicKey)){onlineConfig={url:publicUrl,key:publicKey};localStorage.setItem(onlineConfigKey,JSON.stringify(onlineConfig))}if(!onlineConfig.url||!onlineConfig.key){document.getElementById('onlinePanel').classList.remove('hidden');showOnlineStatus();document.getElementById('sbUrl').value=onlineConfig.url||'';document.getElementById('sbKey').value=onlineConfig.key||'';document.getElementById('onlineStatus').textContent='초대 링크가 확인됐어요. 이 기기에 Supabase 공개 설정을 한 번 입력하고 「초대 방 접속」을 눌러주세요.';const btn=document.createElement('button');btn.className='btn primary';btn.textContent='초대 방 접속';btn.onclick=()=>{if(saveOnlineConfig()){btn.remove();joinOnline(token)}};document.getElementById('onlineStatus').after(btn);return}await joinOnline(token)}
 
-try{const state=JSON.parse(localStorage.getItem(storageKey));if(state&&state.gameId&&GAME[state.gameId]){gameId=state.gameId;players=Array.isArray(state.players)?state.players:[];rounds=state.rounds||10;completed=state.completed||[];gameSessions=state.gameSessions||{};players.forEach(p=>p.houseAdjustment=0);Object.values(gameSessions).forEach(x=>x.players?.forEach(p=>p.houseAdjustment=0));} }catch(e){console.warn('저장된 게임을 불러오지 못했습니다',e)}window.addEventListener('pagehide',()=>{if(gameId&&!document.getElementById('session').classList.contains('hidden')){localStorage.setItem('boardscore_last_view','game');sessionStorage.setItem('boardscore_last_view','game')}});renderGames();const nativeFreshLaunch=new URLSearchParams(location.search).get('app_launch')==='home';if(nativeFreshLaunch){const u=new URL(location.href);u.searchParams.delete('app_launch');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}const requestedGame=nativeFreshLaunch?null:new URLSearchParams(location.search).get('game');if(requestedGame&&GAME[requestedGame]){if(gameId!==requestedGame){gameId=requestedGame;const prev=gameSessions[gameId];players=prev?.players?.length?structuredClone(prev.players):initialPlayers(gameId);rounds=prev?.rounds||10}renderSession()}else{if(!nativeFreshLaunch&&gameId&&GAME[gameId])renderSession();else showHome()}initAppBackNavigation();resumeInvite();
+try{const state=JSON.parse(localStorage.getItem(storageKey));if(state&&state.gameId&&GAME[state.gameId]){gameId=state.gameId;players=Array.isArray(state.players)?state.players:[];rounds=state.rounds||10;completed=state.completed||[];gameSessions=state.gameSessions||{};players.forEach(p=>p.houseAdjustment=0);Object.values(gameSessions).forEach(x=>x.players?.forEach(p=>p.houseAdjustment=0));} }catch(e){console.warn('저장된 게임을 불러오지 못했습니다',e)}window.addEventListener('pagehide',()=>{if(gameId&&!document.getElementById('session').classList.contains('hidden')){localStorage.setItem('boardscore_last_view','game');sessionStorage.setItem('boardscore_last_view','game')}});initLanguage();const nativeFreshLaunch=new URLSearchParams(location.search).get('app_launch')==='home';if(nativeFreshLaunch){const u=new URL(location.href);u.searchParams.delete('app_launch');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}const requestedGame=nativeFreshLaunch?null:new URLSearchParams(location.search).get('game');if(requestedGame&&GAME[requestedGame]){if(gameId!==requestedGame){gameId=requestedGame;const prev=gameSessions[gameId];players=prev?.players?.length?structuredClone(prev.players):initialPlayers(gameId);rounds=prev?.rounds||10}renderSession()}else{if(!nativeFreshLaunch&&gameId&&GAME[gameId])renderSession();else showHome()}initAppBackNavigation();resumeInvite();
 </script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" onload="if(onlineRoom)renderInvite()"></script></body></html>
