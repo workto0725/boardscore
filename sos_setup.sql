@@ -32,6 +32,39 @@ alter table sos_private.players enable row level security;
 alter table sos_private.stations enable row level security;
 revoke all on all tables in schema sos_private from anon,authenticated,public;
 
+-- Stable per-round challenge bank. Each prompt has exactly one answer (1..6).
+create or replace function sos_private.puzzle(p_digit int,p_kind int,p_turn int,p_difficulty text)
+returns text language plpgsql immutable set search_path='' as $$
+declare
+ d int:=p_digit; k int:=mod(p_kind,12); f int; n int; i int;
+ base text[]:=array['◇','◆','○','●','△','□']; symbols text[]:=array[]::text[];
+ seq text; target text; bins text[]:=array['○','○','○','○','○','○']; parity text;
+begin
+ if d is null or d not between 1 and 6 then raise exception 'invalid puzzle digit';end if;
+ f:=case p_difficulty when 'easy' then 2+mod(p_turn,3) when 'hard' then 7+mod(p_turn,5) else 4+mod(p_turn,5) end;
+ for i in 1..6 loop symbols:=array_append(symbols,base[1+mod(i+p_turn-2,6)]);end loop;
+ target:=symbols[d];seq:=array_to_string(symbols,'  ');
+ parity:=case when mod(d,2)=0 then '짝수' else '홀수' end;
+ case k
+  when 0 then return '곱셈 회로: ? × '||f||' = '||(d*f);
+  when 1 then return '나눗셈 회로: '||(d*f)||' ÷ ? = '||f;
+  when 2 then return '복합 계산: ('||(d*f+f*2)||' - '||(f*2)||') ÷ '||f||' = ?';
+  when 3 then return '제곱 정렬: ? × ? = '||(d*d)||' (두 ?는 같은 양의 정수)';
+  when 4 then return '기호 해독: 1='||symbols[1]||'  2='||symbols[2]||'  3='||symbols[3]||'  4='||symbols[4]||'  5='||symbols[5]||'  6='||symbols[6]||' / 목표 기호 '||target||'의 값은?';
+  when 5 then return '논리 추리: 1~6 중 '||(d-2)||'보다 크고 '||(d+2)||'보다 작으며 '||parity||'인 수는?';
+  when 6 then return '교차 수열: 9, '||(d*3)||', 9, '||(d*2)||', 9, ?  (두 규칙이 번갈아 나타납니다)';
+  when 7 then bins[d]:='★';return '좌표 탐색: 왼쪽부터 1~6번 패널. 별이 있는 번호는?  '||array_to_string(bins,'  ');
+  when 8 then return '기억|'||seq||'|'||target||' 기호가 왼쪽에서 몇 번째에 있었나요?';
+  when 9 then return '문자 배열: F E D C B A / 문자 '||substr('FEDCBA',d,1)||'의 왼쪽부터 순서는?';
+  when 10 then return '연속 나눗셈: '||(d*12)||' ÷ 3 ÷ 4 = ?';
+  else
+   bins:=symbols; bins[mod(d,6)+1]:=target;
+   -- Only one symbol repeats; use the original key to decode it.
+   return '중복 기호 탐지: 키 '||seq||' (1~6 순서) / 검사 '||array_to_string(bins,'  ')||' / 두 번 등장한 기호의 키 번호는?';
+ end case;
+end; $$;
+revoke all on function sos_private.puzzle(int,int,int,text) from public,anon,authenticated;
+
 -- Public RPC is a deliberately narrow guest capability API. Host/player tokens never enter public room data.
 create or replace function public.sos_v1(p_op text,p_code text default null,p_token uuid default null,
  p_name text default null,p_rounds int default 8,p_difficulty text default 'normal',p_turn int default null,p_data jsonb default '{}'::jsonb)
@@ -193,19 +226,12 @@ begin
  if r.phase='play' then
   for stn in select * from sos_private.stations where room=r.id and owner=me.id and r.calibration ? station loop
    digit:=(r.calibration->>stn.station)::int;
-   tasktext:=case stn.station
-    when 'engine' then '원자로 출력의 규칙을 맞추세요: '||(digit+9)||' → '||(digit+6)||' → '||(digit+3)||' → ?'
-    when 'life' then '정상 산소 필터 ●의 개수는?  '||repeat('● ',digit)||repeat('× ',6-digit)
-    when 'repair' then '왼쪽부터 손상된 패널 ⚠의 번호를 고르세요: '||repeat('▣ ',digit-1)||'⚠ '||repeat('▣ ',6-digit)
-    when 'cargo' then '수송 상자 9개 중 '||(9-digit)||'개 불량. 사용 가능한 상자는 몇 개?'
-    when 'shield' then '목표 주파수: '||(digit*3)||' ÷ 3 = ?'
-    else '의료 장비 점검: 8세트 중 '||(8-digit)||'세트가 소진. 남은 정상 장비는?'
-   end;
+   tasktext:=sos_private.puzzle(digit,mod(r.turn*5+array_position(station_keys,stn.station)-1,12),r.turn,r.difficulty);
    tasks:=tasks||jsonb_build_object(stn.station,tasktext);
   end loop;
-  if exists(select 1 from sos_private.stations where room=r.id and owner=me.id and station='nav') then clues:=clues||jsonb_build_object('A','별자리 A: 9 - '||(9-r.code_a)||' = ?');end if;
-  if exists(select 1 from sos_private.stations where room=r.id and owner=me.id and station='science') then clues:=clues||jsonb_build_object('B','분광 신호 B: '||(r.code_b*2)||' ÷ 2 = ?');end if;
-  if exists(select 1 from sos_private.stations where room=r.id and owner=me.id and station='comms') then clues:=clues||jsonb_build_object('C','통신 파형 C: '||(r.code_c+6)||', '||(r.code_c+4)||', '||(r.code_c+2)||', ?');end if;
+  if exists(select 1 from sos_private.stations where room=r.id and owner=me.id and station='nav') then clues:=clues||jsonb_build_object('A',sos_private.puzzle(r.code_a,mod(r.turn*5+0,12),r.turn,r.difficulty));end if;
+  if exists(select 1 from sos_private.stations where room=r.id and owner=me.id and station='science') then clues:=clues||jsonb_build_object('B',sos_private.puzzle(r.code_b,mod(r.turn*5+5,12),r.turn,r.difficulty));end if;
+  if exists(select 1 from sos_private.stations where room=r.id and owner=me.id and station='comms') then clues:=clues||jsonb_build_object('C',sos_private.puzzle(r.code_c,mod(r.turn*5+6,12),r.turn,r.difficulty));end if;
  end if;
  select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'slot',p.slot) order by p.slot),'[]'::jsonb) into playersj from sos_private.players p where p.room=r.id;
  select coalesce(jsonb_agg(jsonb_build_object('key',s.station,'owner',s.owner,'used',s.used,'action',s.action) order by array_position(station_keys,s.station)),'[]'::jsonb) into stationsj from sos_private.stations s where s.room=r.id;
