@@ -39,6 +39,8 @@ jobs:
         run: node tests/sos-ui.cjs
       - name: Run Monster Expedition card UI tests
         run: node tests/quest-ui.cjs
+      - name: Run telepathy party game UI tests
+        run: node tests/sync-ui.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
