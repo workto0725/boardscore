@@ -41,6 +41,8 @@ jobs:
         run: node tests/quest-ui.cjs
       - name: Run telepathy party game UI tests
         run: node tests/sync-ui.cjs
+      - name: Run forbidden word survival UI tests
+        run: node tests/taboo-ui.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
