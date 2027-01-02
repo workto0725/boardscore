@@ -33,6 +33,8 @@ jobs:
           NODE
       - name: Run scoring regression tests
         run: node tests/score.test.cjs
+      - name: Run Island v2 board rendering tests
+        run: node tests/island-v2-ui.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

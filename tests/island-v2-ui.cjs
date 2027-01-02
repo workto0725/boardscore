@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('island-v2.html','utf8'),els={};
+const ctx={document:{getElementById:id=>els[id]||(els[id]={innerHTML:'',textContent:'',addEventListener(){}})},localStorage:{getItem(){return null},setItem(){}},location:{search:'',pathname:'/'},URLSearchParams,setInterval(){},console,Date};
+vm.createContext(ctx);
+vm.runInContext(html.match(/<script>\n([\s\S]*?)<\/script>/)[1],ctx);
+const out=vm.runInContext(`(()=>{let a={id:'a',slot:1,name:'나',pos:22,wood:2,food:3,rope:1,stone:1,gear:0,ap:3,done:false,score:0,builds:0,explored:0,helped:0,goal:'build'};let b={...a,id:'b',slot:2,name:'친구',pos:22};let s={code:'V2ABCD1234',token:'abc',revision:1,phase:'play',day:1,rounds:8,ship:2,target:8,camp:0,me:a,players:[a,b],tiles:Array.from({length:25},(_,pos)=>({pos,terrain:pos===22?'camp':pos===21?'forest':'fog'})),events:[],offers:[],deadline:new Date(Date.now()+120000).toISOString()};show(s);return document.getElementById('app').innerHTML})()`,ctx);
+for(const expected of ['data-pos="21"','구조선 건설','친구','거래 상대','행동력','섬 지도','나의 목표','구조선 2회 건설'])assert(out.includes(expected),expected);
+assert.equal((out.match(/class="tile /g)||[]).length,25);
+assert.equal((out.match(/class="tile [^"]* reachable/g)||[]).length,3);
+console.log('Island v2 board and action rendering passed.');
