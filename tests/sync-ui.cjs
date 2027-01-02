@@ -1,0 +1,11 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('telepathy.html','utf8'),els={};
+const ctx={document:{getElementById:id=>els[id]||(els[id]={innerHTML:'',textContent:'',addEventListener(){}})},localStorage:{getItem(){return null},setItem(){}},location:{search:'',pathname:'/'},URLSearchParams,setInterval(){},console,Date};
+vm.createContext(ctx);vm.runInContext(html.match(/<script>\n([\s\S]*?)<\/script>/)[1],ctx);
+let s={code:'T1ABCD1234',token:'abc',host:true,phase:'play',rounds:12,turn:1,score:0,goal:20,deadline:new Date(Date.now()+60000).toISOString(),revision:1,mode:'same',question:'야식은?',options:['치킨','라면','피자','김밥'],spotlight:null,result:{},history:[],practice:false,players:[{id:'a',name:'나',slot:1,submitted:false,answer:null,hint:null},{id:'b',name:'친구',slot:2,submitted:true,answer:null,hint:null}],me:{id:'a',answer:null,hint:null,group:null}};
+ctx.s=s;let out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('야식은?'));assert(out.includes('친구들 진행 상황'));assert(out.includes('제출 완료'));assert(out.includes('1/2 완료'));assert(out.includes('선택 확정'));
+out=vm.runInContext('pick="치킨";render();document.getElementById("app").innerHTML',ctx);assert(out.includes('choice selected'));
+s.phase='reveal';s.revision++;s.players[0].answer='치킨';s.players[1].answer='치킨';s.result={points:3,summary:'2/2명이 같은 답!'};out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('완전 통했어!'));assert(out.includes('팀 별 +3개'));assert(out.includes('다음 미션'));
+s.phase='hint';s.mode='hint';s.turn++;s.revision++;s.me.hint=null;out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('힌트 제출'));assert(out.includes('12글자 이내 힌트'));
+s.phase='play';s.turn++;s.mode='pair';s.me.group='1';s.players[1].group='1';s.revision++;out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('내 짝꿍:'));assert(out.includes('친구'));
+console.log('Sync party UI: choices, progress status, simultaneous reveal, hints and pair display passed');
