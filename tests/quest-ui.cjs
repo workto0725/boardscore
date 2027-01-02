@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('quest.html','utf8'),els={};
+const ctx={document:{getElementById:id=>els[id]||(els[id]={innerHTML:'',textContent:'',addEventListener(){}})},localStorage:{getItem(){return null},setItem(){}},location:{search:'',pathname:'/'},URLSearchParams,setInterval(){},console,Date};
+vm.createContext(ctx);vm.runInContext(html.match(/<script>\n([\s\S]*?)<\/script>/)[1],ctx);
+const s={code:'Q1ABCD1234',token:'abc',revision:1,phase:'play',round:1,maxround:10,stage:1,stages:3,hp:35,maxhp:40,monster:{name:'골렘',icon:'🗿',armor:2,damage:4,mode:'target',regen:0},target:'a',deadline:new Date(Date.now()+120000).toISOString(),cards:{strike:['⚔️','참격',1,'attack',3,'공격 3'],guard:['🛡️','방패',1,'shield',3,'방어 3'],heavy:['🪓','강타',2,'attack',7,'공격 7'],mark:['🎯','약점 표시',1,'mark',1,'모든 공격 피해 +1']},players:[{id:'a',name:'나',role:'warrior',hp:10,maxhp:12,weapon:0,armor:0,charm:0,ready:false,handCount:3,plan:[]},{id:'b',name:'친구',role:'guardian',hp:8,maxhp:13,weapon:0,armor:0,charm:0,ready:true,handCount:5,plan:[{card:'mark'}]}],me:{id:'a',role:'warrior',hp:10,hand:[{id:'1',card:'strike'},{id:'2',card:'guard'},{id:'3',card:'heavy'}],plan:[],ready:false,traded:false},offers:[],logs:[]};
+ctx.s=s;let out=vm.runInContext('show(s); document.getElementById("app").innerHTML',ctx);
+for(const x of ['골렘','다음 공격: 나에게 피해 4','원정대 실시간 상황','친구','약점 표시','내 손패 3장','카드 교환','전투 확정'])assert(out.includes(x),x);
+assert(!out.includes('구역 점검 퍼즐'));
+out=vm.runInContext('draft=[{id:"2",target:"b"},{id:"3",target:null}];render();document.getElementById("app").innerHTML',ctx);
+assert(out.includes('행동력 0/3'));assert(out.includes('value="b" selected'));assert(out.includes('data-target="2"'));
+s.revision++;s.phase='loot';out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('마력의 검'));assert(out.includes('수호 갑옷'));assert(out.includes('회복 부적'));
+console.log('Quest UI: card hand, cost, target choice, shared plan, and equipment reward passed');

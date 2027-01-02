@@ -37,6 +37,8 @@ jobs:
         run: node tests/island-v2-ui.cjs
       - name: Run SOS cooperative UI tests
         run: node tests/sos-ui.cjs
+      - name: Run Monster Expedition card UI tests
+        run: node tests/quest-ui.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
