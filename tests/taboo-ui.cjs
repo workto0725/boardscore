@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('taboo.html','utf8'),els={};
+const ctx={document:{getElementById:id=>els[id]||(els[id]={innerHTML:'',textContent:'',addEventListener(){}})},localStorage:{getItem(){return null},setItem(){}},location:{search:'',pathname:'/'},URLSearchParams,setInterval(){},console,Date};
+Object.defineProperty(ctx,'top',{value:{},configurable:false,writable:false});
+vm.createContext(ctx);vm.runInContext(html.match(/<script>\n([\s\S]*?)<\/script>/)[1],ctx);
+let s={code:'F1ABCD1234',token:'abc',host:true,phase:'play',rounds:3,minutes:3,turn:1,deadline:new Date(Date.now()+180000).toISOString(),revision:1,practice:false,topic:'좋아하는 음식',events:[],history:[],pending:null,players:[{id:'a',name:'나',slot:1,alive:true,word:null,score:0},{id:'b',name:'친구',slot:2,alive:true,word:'진짜',score:0},{id:'c',name:'목격자',slot:3,alive:true,word:'근데',score:0}],me:{id:'a',alive:true,word:null,score:0}};
+ctx.s=s;let out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('내 금지어는 비밀!'));assert(out.includes('진짜'));assert(out.includes('data-op="report" data-id="b"'));
+s.pending={id:'p',target:'b',reporter:'a',disputed:false};s.reportDeadline=new Date(Date.now()+30000).toISOString();s.revision++;
+out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('친구 탈락 확인'));assert(!out.includes('data-op="confirm"'));
+s.me.id='c';s.revision++;out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('목격했어요'));
+s.phase='reveal';s.pending=null;s.players[1].alive=false;s.revision++;out=vm.runInContext('show(s);document.getElementById("app").innerHTML',ctx);assert(out.includes('금지어 전체 공개'));assert(out.includes('다음 라운드'));
+console.log('Taboo UI: secret word, catch, witness confirmation, reveal passed');
