@@ -8,3 +8,7 @@ assert(!result.includes('data-action="recycle"'),'Cannot display another station
 assert(result.includes('B: 4'),'Shared signal must appear in pilot panel');
 console.log('SOS UI checks passed: private station actions, puzzle, shared signals, resource dashboard.');
 assert(!result.includes('기호 배열 4초간 보기'),'No position-memory controls');
+
+const mixed='선택|우주 상식|지구의 자연 위성은?|화성|달|태양|목성|금성|토성';
+const mixedResult=vm.runInContext('puzzleMarkup('+JSON.stringify(mixed)+') + optionMarkup('+JSON.stringify(mixed)+', "2")',ctx);
+assert(mixedResult.includes('우주 상식'));assert(mixedResult.includes('지구의 자연 위성은?'));assert(mixedResult.includes('value="2" selected>2. 달</option>'));assert(!mixedResult.includes('선택|'));assert(vm.runInContext('optionMarkup("2+2=?", "4")',ctx).includes('value="4" selected>4</option>'));console.log('Mixed-subject question rendering and numeric answer mapping passed.');
