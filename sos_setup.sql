@@ -36,14 +36,14 @@ revoke all on all tables in schema sos_private from anon,authenticated,public;
 create or replace function sos_private.puzzle(p_digit int,p_kind int,p_turn int,p_difficulty text)
 returns text language plpgsql immutable set search_path='' as $$
 declare
- d int:=p_digit; k int:=mod(p_kind,12); f int; n int; i int;
+ d int:=p_digit; k int:=mod(p_kind,12); f int; i int;
  base text[]:=array['◇','◆','○','●','△','□']; symbols text[]:=array[]::text[];
- seq text; target text; bins text[]:=array['○','○','○','○','○','○']; parity text;
+ target text; parity text;
 begin
  if d is null or d not between 1 and 6 then raise exception 'invalid puzzle digit';end if;
  f:=case p_difficulty when 'easy' then 2+mod(p_turn,3) when 'hard' then 7+mod(p_turn,5) else 4+mod(p_turn,5) end;
  for i in 1..6 loop symbols:=array_append(symbols,base[1+mod(i+p_turn-2,6)]);end loop;
- target:=symbols[d];seq:=array_to_string(symbols,'  ');
+ target:=symbols[d];
  parity:=case when mod(d,2)=0 then '짝수' else '홀수' end;
  case k
   when 0 then return '곱셈 회로: ? × '||f||' = '||(d*f);
@@ -52,15 +52,12 @@ begin
   when 3 then return '제곱 정렬: ? × ? = '||(d*d)||' (두 ?는 같은 양의 정수)';
   when 4 then return '기호 해독: 1='||symbols[1]||'  2='||symbols[2]||'  3='||symbols[3]||'  4='||symbols[4]||'  5='||symbols[5]||'  6='||symbols[6]||' / 목표 기호 '||target||'의 값은?';
   when 5 then return '논리 추리: 1~6 중 '||(d-2)||'보다 크고 '||(d+2)||'보다 작으며 '||parity||'인 수는?';
-  when 6 then return '교차 수열: 9, '||(d*3)||', 9, '||(d*2)||', 9, ?  (두 규칙이 번갈아 나타납니다)';
-  when 7 then bins[d]:='★';return '좌표 탐색: 왼쪽부터 1~6번 패널. 별이 있는 번호는?  '||array_to_string(bins,'  ');
-  when 8 then return '기억|'||seq||'|'||target||' 기호가 왼쪽에서 몇 번째에 있었나요?';
-  when 9 then return '문자 배열: F E D C B A / 문자 '||substr('FEDCBA',d,1)||'의 왼쪽부터 순서는?';
+  when 6 then return '역연산: (? + '||f||') × 3 = '||((d+f)*3);
+  when 7 then return '평균 계산: '||(d-1)||', '||d||', '||(d+1)||'의 평균은?';
+  when 8 then return '나머지 계산: '||(f*7+d)||'를 7로 나눈 나머지는?';
+  when 9 then return '비율 해독: ? : '||(d*3)||' = 1 : 3';
   when 10 then return '연속 나눗셈: '||(d*12)||' ÷ 3 ÷ 4 = ?';
-  else
-   bins:=symbols; bins[mod(d,6)+1]:=target;
-   -- Only one symbol repeats; use the original key to decode it.
-   return '중복 기호 탐지: 키 '||seq||' (1~6 순서) / 검사 '||array_to_string(bins,'  ')||' / 두 번 등장한 기호의 키 번호는?';
+  else return '약수 추리: 1~6 중 '||(d*11)||'의 약수인 가장 큰 수는?';
  end case;
 end; $$;
 revoke all on function sos_private.puzzle(int,int,int,text) from public,anon,authenticated;

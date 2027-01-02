@@ -7,8 +7,4 @@ for(const s of ['공동 우주선 상태','운석대 접근','data-draft="cal-en
 assert(!result.includes('data-action="recycle"'),'Cannot display another station action');assert.equal((result.match(/class="station-map /g)||[]).length,9);
 assert(result.includes('B: 4'),'Shared signal must appear in pilot panel');
 console.log('SOS UI checks passed: private station actions, puzzle, shared signals, resource dashboard.');
-const memory=vm.runInContext(`(()=>{let initial=puzzleMarkup('기억|◇ ◆ ○ ● △ □|● 기호의 위치는?','task-engine');memorySeen['task-engine']=Date.now()+4000;let visible=puzzleMarkup('기억|◇ ◆ ○ ● △ □|● 기호의 위치는?','task-engine');memorySeen['task-engine']=Date.now()-1;let expired=puzzleMarkup('기억|◇ ◆ ○ ● △ □|● 기호의 위치는?','task-engine');return {initial,visible,expired}})()`,ctx);
-assert(memory.initial.includes('4초간 보기')&&!memory.initial.includes('◇ ◆ ○ ● △ □'));
-assert(memory.visible.includes('◇ ◆ ○ ● △ □'));
-assert(memory.expired.includes('기억 시간 종료')&&!memory.expired.includes('◇ ◆ ○ ● △ □'));
-console.log('SOS timed memory challenge visibility checks passed.');
+assert(!result.includes('기호 배열 4초간 보기'),'No position-memory controls');
